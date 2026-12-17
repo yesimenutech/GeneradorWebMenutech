@@ -57,6 +57,25 @@ export function buildFaviconDataUri(site: SiteConfig): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
+export function renderUiIcon(
+  kind: 'pin' | 'clock' | 'phone' | 'menu' | 'star' | 'close',
+): string {
+  switch (kind) {
+    case 'pin':
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>'
+    case 'clock':
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+    case 'phone':
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
+    case 'menu':
+      return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>'
+    case 'star':
+      return '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+    case 'close':
+      return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+  }
+}
+
 export function renderSocialIcon(platform: SocialPlatform): string {
   switch (platform) {
     case 'instagram':
@@ -257,7 +276,7 @@ body {
 }
 img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; text-decoration: none; }
-h1, h2, h3, h4 { font-family: var(--font-heading); line-height: 1.15; margin: 0 0 0.65rem; }
+h1, h2, h3, h4 { font-family: var(--font-heading); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 0.65rem; }
 p { margin: 0 0 1rem; color: var(--muted); }
 .container { width: min(1160px, 92%); margin: 0 auto; }
 .section { padding: clamp(3.2rem, 6vw, 5.2rem) 0; }
@@ -392,13 +411,15 @@ p { margin: 0 0 1rem; color: var(--muted); }
   flex-wrap: wrap;
   gap: 0.75rem 1.4rem;
   justify-content: center;
+  align-items: center;
   font-size: 0.88rem;
-  color: rgba(255,255,255,0.86);
+  color: rgba(255,255,255,0.88);
   background: rgba(0,0,0,0.34);
   padding: 0.55rem 1.15rem;
   border-radius: 9999px;
   border: 1px solid rgba(255,255,255,0.16);
 }
+.hero-meta > span, .hero-meta > a { display: inline-flex; align-items: center; gap: 0.42rem; }
 .hero-split {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;

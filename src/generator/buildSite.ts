@@ -12,6 +12,7 @@ import {
   renderOrderCta,
   renderReservationCta,
   renderSocialIcon,
+  renderUiIcon,
   safeUrl,
 } from './templates/shared'
 
@@ -60,14 +61,14 @@ function renderHeroSection(site: SiteConfig): string {
 
   const metaBits: string[] = []
   if (hero.showAddress && business.address.trim()) {
-    metaBits.push(`<span>📍 ${escHtml(business.address)}${business.cityStateZip ? `, ${escHtml(business.cityStateZip)}` : ''}</span>`)
+    metaBits.push(`<span>${renderUiIcon('pin')}<span>${escHtml(business.address)}${business.cityStateZip ? `, ${escHtml(business.cityStateZip)}` : ''}</span></span>`)
   }
   if (hero.showHoursBadge && business.openingHours.trim()) {
     const firstHourLine = business.openingHours.split(/\r?\n/).find(Boolean) || ''
-    if (firstHourLine) metaBits.push(`<span>🕒 ${escHtml(firstHourLine)}</span>`)
+    if (firstHourLine) metaBits.push(`<span>${renderUiIcon('clock')}<span>${escHtml(firstHourLine)}</span></span>`)
   }
   if (business.phone.trim()) {
-    metaBits.push(`<a href="tel:${escHtml(business.phone.replace(/[^+\d]/g, ''))}">📞 ${escHtml(business.phone)}</a>`)
+    metaBits.push(`<a href="tel:${escHtml(business.phone.replace(/[^+\d]/g, ''))}">${renderUiIcon('phone')}<span>${escHtml(business.phone)}</span></a>`)
   }
 
   const metaBar = metaBits.length > 0 ? `<div class="hero-meta">${metaBits.join('')}</div>` : ''
@@ -274,7 +275,7 @@ function renderSectionBlock(
       ${testimonials.items
         .map(
           (item) => `<blockquote class="surface-card" style="margin:0">
-        <div style="color:#f59e0b;font-size:1rem;margin-bottom:.5rem" aria-label="${item.rating} estrellas">${'★'.repeat(Math.max(1, Math.min(5, item.rating)))}</div>
+        <div style="display:flex;gap:3px;color:#f59e0b;margin-bottom:.6rem" aria-label="${item.rating} estrellas">${renderUiIcon('star').repeat(Math.max(1, Math.min(5, item.rating)))}</div>
         <p style="font-style:italic;color:var(--text)">"${escHtml(item.quote)}"</p>
         <footer style="font-size:.85rem;font-weight:700;color:var(--primary)">${escHtml(item.author)} · <span style="color:var(--muted);font-weight:500">${escHtml(item.source)}</span></footer>
       </blockquote>`,
@@ -378,7 +379,7 @@ export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
 
   const stickyMobileBar =
     site.templateId === 'vibrant-street'
-      ? `<div class="mobile-sticky-bar">${renderOrderCta(site, 'btn btn-primary')}${site.business.phone ? `<a class="btn btn-secondary" href="tel:${escHtml(site.business.phone.replace(/[^+\d]/g, ''))}">📞 ${escHtml(pickText('Llamar', 'Call', site))}</a>` : ''}</div>`
+      ? `<div class="mobile-sticky-bar">${renderOrderCta(site, 'btn btn-primary')}${site.business.phone ? `<a class="btn btn-secondary" href="tel:${escHtml(site.business.phone.replace(/[^+\d]/g, ''))}">${renderUiIcon('phone')}<span>${escHtml(pickText('Llamar', 'Call', site))}</span></a>` : ''}</div>`
       : ''
 
   const year = new Date().getFullYear()
@@ -442,7 +443,7 @@ ${site.seo.customHeadCode || ''}
     <div class="nav-actions">
       ${langSwitcher}
       <div class="desktop-cta">${renderOrderCta(site, 'btn btn-primary')}</div>
-      <button type="button" id="mt-menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mt-mobile-drawer" aria-label="Menú">☰</button>
+      <button type="button" id="mt-menu-toggle" class="menu-toggle" aria-expanded="false" aria-controls="mt-mobile-drawer" aria-label="Menú">${renderUiIcon('menu')}</button>
     </div>
   </div>
   <div class="container mobile-drawer" id="mt-mobile-drawer">
@@ -489,7 +490,7 @@ ${bodySectionsHtml}
 ${waButtonHtml}
 ${stickyMobileBar}
 <div class="lightbox" id="mt-lightbox" role="dialog" aria-modal="true" aria-label="Vista ampliada">
-  <button type="button" class="lightbox-close" id="mt-lb-close" aria-label="Cerrar">×</button>
+  <button type="button" class="lightbox-close" id="mt-lb-close" aria-label="Cerrar" style="display:inline-flex;align-items:center;justify-content:center">${renderUiIcon('close')}</button>
   <img id="mt-lb-img" src="" alt="" />
 </div>
 ${interactiveScript}

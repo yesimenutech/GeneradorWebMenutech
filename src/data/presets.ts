@@ -34,10 +34,12 @@ export interface FontPair {
   googleFontsQuery: string
 }
 
+export type PresetIconKey = 'utensils' | 'pizza' | 'coffee' | 'flame' | 'fish' | 'beef'
+
 export interface CuisinePreset {
   id: string
   label: string
-  emoji: string
+  iconKey: PresetIconKey
   cuisine: string
   priceRange: '$' | '$$' | '$$$' | '$$$$'
   paletteId: string
@@ -190,47 +192,51 @@ export const COLOR_PALETTES: ColorPalette[] = [
 
 export const FONT_PAIRS: FontPair[] = [
   {
-    id: 'editorial-serif',
-    name: 'PT Serif + Open Sans',
-    headingFont: "'PT Serif', Georgia, serif",
-    bodyFont: "'Open Sans', system-ui, sans-serif",
-    googleFontsQuery: 'Open+Sans:wght@400;600;700&family=PT+Serif:wght@700',
-  },
-  {
-    id: 'modern-luxe',
-    name: 'Playfair Display + Plus Jakarta',
-    headingFont: "'Playfair Display', Georgia, serif",
-    bodyFont: "'Plus Jakarta Sans', system-ui, sans-serif",
+    id: 'editorial-luxury',
+    name: 'Instrument Serif + Plus Jakarta Sans',
+    headingFont: "'Instrument Serif', serif",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
     googleFontsQuery:
-      'Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700',
+      'Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800',
   },
   {
-    id: 'street-bold',
-    name: 'Bebas Neue + DM Sans',
-    headingFont: "'Bebas Neue', Impact, sans-serif",
-    bodyFont: "'DM Sans', system-ui, sans-serif",
-    googleFontsQuery: 'Bebas+Neue&family=DM+Sans:wght@400;500;700',
+    id: 'bistro-modern',
+    name: 'Fraunces + Manrope',
+    headingFont: "'Fraunces', serif",
+    bodyFont: "'Manrope', sans-serif",
+    googleFontsQuery:
+      'Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700',
   },
   {
-    id: 'artisan-warm',
-    name: 'Fraunces + Inter',
-    headingFont: "'Fraunces', Georgia, serif",
-    bodyFont: "'Inter', system-ui, sans-serif",
-    googleFontsQuery: 'Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700',
+    id: 'street-display',
+    name: 'Syne + DM Sans',
+    headingFont: "'Syne', sans-serif",
+    bodyFont: "'DM Sans', sans-serif",
+    googleFontsQuery: 'DM+Sans:wght@400;500;700&family=Syne:wght@600;700;800',
   },
   {
-    id: 'clean-geometric',
-    name: 'Outfit + Inter',
-    headingFont: "'Outfit', system-ui, sans-serif",
-    bodyFont: "'Inter', system-ui, sans-serif",
-    googleFontsQuery: 'Inter:wght@400;500;600&family=Outfit:wght@600;700;800',
+    id: 'artisan-craft',
+    name: 'Bricolage Grotesque + Plus Jakarta',
+    headingFont: "'Bricolage Grotesque', sans-serif",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
+    googleFontsQuery:
+      'Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700',
   },
   {
-    id: 'classic-bistro',
-    name: 'Cormorant Garamond + Lato',
-    headingFont: "'Cormorant Garamond', Georgia, serif",
-    bodyFont: "'Lato', system-ui, sans-serif",
-    googleFontsQuery: 'Cormorant+Garamond:wght@600;700&family=Lato:wght@400;700',
+    id: 'gastronomy-classic',
+    name: 'Cormorant Garamond + Jost',
+    headingFont: "'Cormorant Garamond', serif",
+    bodyFont: "'Jost', sans-serif",
+    googleFontsQuery:
+      'Cormorant+Garamond:wght@600;700&family=Jost:wght@400;500;600;700',
+  },
+  {
+    id: 'boutique-editorial',
+    name: 'Playfair Display + Urbanist',
+    headingFont: "'Playfair Display', serif",
+    bodyFont: "'Urbanist', sans-serif",
+    googleFontsQuery:
+      'Playfair+Display:wght@600;700&family=Urbanist:wght@400;500;600;700',
   },
 ]
 
@@ -258,7 +264,7 @@ export const DEFAULT_SECTIONS_ORDER: SectionConfigItem[] = [
   { id: 'info', enabled: true },
 ]
 
-/** Genera ilustraciones SVG nítidas y ligeras para arrancar sin enlaces rotos (0 KB externos) */
+/** Genera composiciones SVG editoriales limpias sin dependencias externas ni enlaces rotos */
 export function makeSvgIllustration(
   title: string,
   subtitle: string,
@@ -273,11 +279,11 @@ export function makeSvgIllustration(
   let svg = ''
   if (mode === 'logo') {
     const initial = esc((title.trim()[0] || 'M').toUpperCase())
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><circle cx="120" cy="120" r="112" fill="url(#g)" stroke="${accent}" stroke-width="6"/><circle cx="120" cy="120" r="96" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2" stroke-dasharray="6 6"/><text x="120" y="138" text-anchor="middle" fill="#ffffff" font-family="Georgia,serif" font-size="92" font-weight="700">${initial}</text><text x="120" y="182" text-anchor="middle" fill="rgba(255,255,255,0.9)" font-family="sans-serif" font-size="16" font-weight="700" letter-spacing="3">${esc(subtitle.slice(0, 14).toUpperCase())}</text></svg>`
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="240" height="240" rx="120" fill="url(#g)"/><rect x="14" y="14" width="212" height="212" rx="106" fill="none" stroke="${accent}" stroke-width="2" stroke-opacity="0.65"/><text x="120" y="138" text-anchor="middle" fill="#ffffff" font-family="serif" font-size="94" font-weight="700">${initial}</text><text x="120" y="182" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="sans-serif" font-size="13" font-weight="600" letter-spacing="4">${esc(subtitle.slice(0, 14).toUpperCase())}</text></svg>`
   } else if (mode === 'hero') {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="55%" stop-color="${c2}"/><stop offset="100%" stop-color="#0f172a"/></linearGradient><radialGradient id="glow" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.45"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="720" fill="url(#bg)"/><rect width="1200" height="720" fill="url(#glow)"/><circle cx="200" cy="170" r="140" fill="rgba(255,255,255,0.04)"/><circle cx="1010" cy="540" r="210" fill="rgba(255,255,255,0.05)"/><path d="M0 600 Q 320 530 620 590 T 1200 560 L 1200 720 L 0 720 Z" fill="rgba(0,0,0,0.22)"/></svg>`
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c2}"/><stop offset="52%" stop-color="${c1}"/><stop offset="100%" stop-color="#090d14"/></linearGradient><radialGradient id="glowA" cx="25%" cy="30%" r="55%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.38"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient><radialGradient id="glowB" cx="78%" cy="75%" r="50%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="720" fill="url(#bg)"/><rect width="1200" height="720" fill="url(#glowA)"/><rect width="1200" height="720" fill="url(#glowB)"/><path d="M0 540 C 340 460, 760 620, 1200 500 L 1200 720 L 0 720 Z" fill="rgba(0,0,0,0.28)"/><rect x="56" y="56" width="1088" height="608" rx="24" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/></svg>`
   } else {
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="600" fill="url(#dg)"/><circle cx="400" cy="285" r="165" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="4"/><circle cx="400" cy="285" r="128" fill="rgba(255,255,255,0.16)"/><circle cx="370" cy="260" r="38" fill="${accent}" opacity="0.88"/><circle cx="435" cy="295" r="28" fill="#fbbf24" opacity="0.82"/><circle cx="390" cy="325" r="22" fill="#34d399" opacity="0.8"/><text x="400" y="510" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="26" font-weight="700">${esc(title)}</text><text x="400" y="544" text-anchor="middle" fill="rgba(255,255,255,0.8)" font-family="sans-serif" font-size="16">${esc(subtitle)}</text></svg>`
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600"><defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient><radialGradient id="dglow" cx="50%" cy="40%" r="50%"><stop offset="0%" stop-color="${accent}" stop-opacity="0.35"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient></defs><rect width="800" height="600" fill="url(#dg)"/><rect width="800" height="600" fill="url(#dglow)"/><rect x="36" y="36" width="728" height="528" rx="20" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/><path d="M260 350 A 140 140 0 0 1 540 350" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="2"/><line x1="220" y1="350" x2="580" y2="350" stroke="rgba(255,255,255,0.24)" stroke-width="1.5"/><text x="400" y="295" text-anchor="middle" fill="#ffffff" font-family="serif" font-size="34" font-weight="700">${esc(title)}</text><text x="400" y="405" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="sans-serif" font-size="15" letter-spacing="3">${esc(subtitle.toUpperCase())}</text></svg>`
   }
 
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
@@ -287,11 +293,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'mexicana',
     label: 'Comida Mexicana / Taquería',
-    emoji: '🌮',
+    iconKey: 'flame',
     cuisine: 'Mexicana',
     priceRange: '$$',
     paletteId: 'fuego-mexicano',
-    fontPairId: 'editorial-serif',
+    fontPairId: 'editorial-luxury',
     recommendedTemplate: 'classic-editorial',
     tagline: 'Sabor tradicional hecho al momento',
     heroEyebrow: 'Cocina Mexicana Auténtica',
@@ -362,11 +368,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'italiana',
     label: 'Pizzería & Trattoria',
-    emoji: '🍕',
+    iconKey: 'pizza',
     cuisine: 'Italiana / Pizza',
     priceRange: '$$',
     paletteId: 'trattoria-oliva',
-    fontPairId: 'modern-luxe',
+    fontPairId: 'bistro-modern',
     recommendedTemplate: 'vibrant-street',
     tagline: 'Masa artesanal fermentada 48 horas',
     heroEyebrow: 'Horno de Leña',
@@ -437,11 +443,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'cafe',
     label: 'Cafetería & Panadería',
-    emoji: '☕',
+    iconKey: 'coffee',
     cuisine: 'Cafetería & Brunch',
     priceRange: '$',
     paletteId: 'cafe-crema',
-    fontPairId: 'artisan-warm',
+    fontPairId: 'boutique-editorial',
     recommendedTemplate: 'minimal-nordic',
     tagline: 'Café de especialidad y pan recién horneado',
     heroEyebrow: 'Specialty Coffee & Bakery',
@@ -483,11 +489,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'burgers',
     label: 'Burgers, Alitas & Grill',
-    emoji: '🍔',
+    iconKey: 'utensils',
     cuisine: 'Hamburguesas & Grill',
     priceRange: '$$',
     paletteId: 'menutech-warm',
-    fontPairId: 'street-bold',
+    fontPairId: 'street-display',
     recommendedTemplate: 'vibrant-street',
     tagline: 'Smash burgers jugosas y papas crujientes',
     heroEyebrow: '100% Carne Premium',
@@ -528,11 +534,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'sushi',
     label: 'Sushi & Cocina Asiática',
-    emoji: '🍣',
+    iconKey: 'fish',
     cuisine: 'Japonesa / Sushi',
     priceRange: '$$$',
     paletteId: 'noir-dorado',
-    fontPairId: 'modern-luxe',
+    fontPairId: 'gastronomy-classic',
     recommendedTemplate: 'dark-luxe',
     tagline: 'Cortes frescos y rollos de autor',
     heroEyebrow: 'Sushi Bar & Ramen',
@@ -573,11 +579,11 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
   {
     id: 'steakhouse',
     label: 'Cortes & Fine Dining',
-    emoji: '🥩',
+    iconKey: 'beef',
     cuisine: 'Cortes / Steakhouse',
     priceRange: '$$$$',
     paletteId: 'bistro-vino',
-    fontPairId: 'classic-bistro',
+    fontPairId: 'gastronomy-classic',
     recommendedTemplate: 'dark-luxe',
     tagline: 'Cortes Prime añejados y cava selecta',
     heroEyebrow: 'Prime Steakhouse & Wine',

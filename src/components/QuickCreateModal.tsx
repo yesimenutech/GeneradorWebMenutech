@@ -1,10 +1,40 @@
-import { Check, Copy, Link2, Sparkles, X } from 'lucide-react'
+import {
+  Beef,
+  Check,
+  Coffee,
+  Copy,
+  Fish,
+  Flame,
+  Link2,
+  Pizza,
+  Sparkles,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   CUISINE_PRESETS,
   TEMPLATE_DEFINITIONS,
   createDefaultSiteConfig,
+  type PresetIconKey,
 } from '../data/presets'
+
+function PresetIcon({ iconKey }: { iconKey: PresetIconKey }) {
+  switch (iconKey) {
+    case 'flame':
+      return <Flame className="h-4 w-4 text-orange-600 shrink-0" />
+    case 'pizza':
+      return <Pizza className="h-4 w-4 text-amber-600 shrink-0" />
+    case 'coffee':
+      return <Coffee className="h-4 w-4 text-amber-800 shrink-0" />
+    case 'fish':
+      return <Fish className="h-4 w-4 text-sky-600 shrink-0" />
+    case 'beef':
+      return <Beef className="h-4 w-4 text-rose-700 shrink-0" />
+    default:
+      return <UtensilsCrossed className="h-4 w-4 text-slate-700 shrink-0" />
+  }
+}
 import { createId, slugify } from '../db/storage'
 import type {
   ClientAccount,
@@ -228,7 +258,7 @@ export function QuickCreateModal({
                           : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                       }`}
                     >
-                      <span className="text-lg">{p.emoji}</span>
+                      <PresetIcon iconKey={p.iconKey} />
                       <span className="leading-tight">{p.label}</span>
                     </button>
                   )
