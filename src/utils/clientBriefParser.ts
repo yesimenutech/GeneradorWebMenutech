@@ -191,11 +191,14 @@ export function parseClientBrief(raw: string): ParsedClientBrief {
     detectedColors.secondaryColor = pColor.hex
   }
 
-  // Detectar cocina y motivo cultural
+  // Detectar cocina y motivo cultural (priorizar mexicana/italiana/café/sushi antes que "grill" genérico)
   const combined = `${businessName} ${text}`.toLowerCase()
   let cuisineHint = 'mexicana'
   let motifHint: MotifStyle = 'mexicana-artesanal'
-  if (/pizza|trattoria|pasta|itali/i.test(combined)) {
+  if (/mexican|mexicana|taco|taquer|cantina|birria|antojito|mole|enchilada/i.test(combined)) {
+    cuisineHint = 'mexicana'
+    motifHint = 'mexicana-artesanal'
+  } else if (/pizza|trattoria|pasta|itali/i.test(combined)) {
     cuisineHint = 'italiana'
     motifHint = 'italiana-trattoria'
   } else if (/caf[eé]|coffee|bakery|panader|brunch/i.test(combined)) {
@@ -204,7 +207,7 @@ export function parseClientBrief(raw: string): ParsedClientBrief {
   } else if (/sushi|ramen|japan|asi[aá]t/i.test(combined)) {
     cuisineHint = 'sushi'
     motifHint = 'elegante-bistro'
-  } else if (/burger|grill|wing|alitas/i.test(combined)) {
+  } else if (/burger|wing|alitas|hamburguesa/i.test(combined)) {
     cuisineHint = 'burgers'
     motifHint = 'urbana-moderna'
   } else if (/steak|cortes|wine|bistr[oó]/i.test(combined)) {
