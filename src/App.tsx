@@ -1,5 +1,8 @@
 import {
+  GitBranch,
   Globe,
+  HelpCircle,
+  KeyRound,
   LayoutTemplate,
   Loader2,
   Moon,
@@ -12,6 +15,7 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Toaster, toast } from 'sonner'
 import { AccountsView } from './components/AccountsView'
 import type { EditorTab } from './components/EditorView'
+import { HelpGuideModal } from './components/HelpGuideModal'
 import { QuickCreateModal } from './components/QuickCreateModal'
 import {
   TEMPLATE_DEFINITIONS,
@@ -23,6 +27,7 @@ import {
   ensureSeededData,
   extractSharedClientFromHash,
   normalizeClient,
+  normalizeRepoFromDomain,
   normalizeSettings,
   slugify,
 } from './db/storage'
@@ -33,6 +38,7 @@ import type {
   StudioUser,
   TemplateId,
 } from './types/site'
+import { verifyGitHubToken } from './utils/githubPublisher'
 
 const EditorView = lazy(() =>
   import('./components/EditorView').then((m) => ({ default: m.EditorView })),
@@ -52,6 +58,10 @@ export function App() {
   const [settings, setSettings] = useState<AppSettings>(() => normalizeSettings())
   const [activeClientId, setActiveClientId] = useState<string | null>(null)
   const [quickCreateOpen, setQuickCreateOpen] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [githubModalOpen, setGithubModalOpen] = useState(false)
+  const [ghTokenInput, setGhTokenInput] = useState('')
+  const [ghSaving, setGhSaving] = useState(false)
 
   const reloadAll = useCallback(async () => {
     const [rawClients, nextUsers, rawSettings] = await Promise.all([
@@ -138,12 +148,13 @@ export function App() {
     const now = new Date().toISOString()
     const clonedName = `${source.site.business.name} (Copia)`
     const slug = slugify(clonedName)
+    const domain = `${slug}.online`
     const cloned = normalizeClient({
       ...structuredClone(source),
       id: createId('cli'),
       slug,
-      domain: `${slug}.com`,
-      githubRepo: `${settings.githubOwner || 'yesimenutech'}/${slug}`,
+      domain,
+      githubRepo: normalizeRepoFromDomain(domain, slug, settings.githubOwner),
       publishedUrl: '',
       lastPublishedAt: '',
       status: 'draft',
@@ -210,13 +221,14 @@ export function App() {
     const num = clients.length + 1
     const name = `Nuevo Restaurante #${num}`
     const slug = slugify(name)
+    const domain = `${slug}.online`
     const site = createDefaultSiteConfig('mexicana', templateId, name)
     const created: ClientAccount = normalizeClient({
       id: createId('cli'),
       externalClientId: '',
       slug,
-      domain: `${slug}.online`,
-      githubRepo: `${settings.githubOwner || 'yesimenutech'}/${slug}`,
+      domain,
+      githubRepo: normalizeRepoFromDomain(domain, slug, settings.githubOwner),
       publishedUrl: '',
       lastPublishedAt: '',
       status: 'draft',
@@ -303,6 +315,38 @@ export function App() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            title="Ver dónde se suben las imágenes y estructura de archivos"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-sky-600" />
+            <span className="hidden lg:inline">Guía e Imágenes</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setGhTokenInput(settings.githubToken)
+              setGithubModalOpen(true)
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+            title="Conectar cuenta GitHub para publicar repositorios en 1 clic"
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                settings.githubToken ? 'bg-emerald-500' : 'bg-amber-400'
+              }`}
+            />
+            <GitBranch className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">
+              {settings.githubToken
+                ? `@${settings.githubOwner || 'GitHub'}`
+                : 'Conectar GitHub'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => void handleToggleUiTheme()}
@@ -478,6 +522,86 @@ export function App() {
         onClose={() => setQuickCreateOpen(false)}
         onCreate={handleCreateClient}
       />
+
+      <HelpGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+
+      {githubModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              if (!ghTokenInput.trim()) {
+                await handleSaveSettings({ ...settings, githubToken: '' })
+                setGithubModalOpen(false)
+                toast.info('Token de GitHub desconectado')
+                return
+              }
+              setGhSaving(true)
+              try {
+                const info = await verifyGitHubToken(ghTokenInput)
+                await handleSaveSettings({
+                  ...settings,
+                  githubToken: ghTokenInput.trim(),
+                  githubOwner: info.login,
+                })
+                setGithubModalOpen(false)
+                toast.success(`GitHub conectado como @${info.login}`)
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : 'Token inválido')
+              } finally {
+                setGhSaving(false)
+              }
+            }}
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] p-6 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-orange-600" />
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Conectar tu Cuenta de GitHub
+              </h2>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Al conectar tu token (permiso <code>repo</code>), cada web que crees podrá generar automáticamente su repositorio con el <strong>nombre del dominio</strong> y activarse en GitHub Pages en 1 clic. El token se guarda únicamente en tu navegador local.
+            </p>
+            <div>
+              <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <span>Token Personal de GitHub</span>
+                <a
+                  href="https://github.com/settings/tokens/new?scopes=repo&description=Menutech%20Maker%20Web"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-bold text-orange-600 hover:underline"
+                >
+                  Generar token aquí →
+                </a>
+              </div>
+              <input
+                type="password"
+                value={ghTokenInput}
+                onChange={(e) => setGhTokenInput(e.target.value)}
+                placeholder="ghp_... o github_pat_..."
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 font-mono text-xs text-slate-900 dark:text-white"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setGithubModalOpen(false)}
+                className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={ghSaving}
+                className="rounded-xl bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-500 disabled:opacity-60"
+              >
+                {ghSaving ? 'Verificando...' : 'Validar y Guardar'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }

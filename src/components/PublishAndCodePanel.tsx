@@ -15,13 +15,14 @@ import {
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { buildShareUrl } from '../db/storage'
+import { buildShareUrl, normalizeRepoFromDomain } from '../db/storage'
 import {
   buildProjectBundle,
   downloadOptimizedZip,
   downloadStandaloneHtml,
 } from '../generator/buildSite'
 import type { AppSettings, AuditResult, ClientAccount, SiteConfig } from '../types/site'
+import { prepareBilingualSite } from '../utils/autoTranslator'
 import {
   GITHUB_PAGES_IPS,
   checkDomainDns,
@@ -111,12 +112,20 @@ export function PublishAndCodePanel({
     }
     setPublishing(true)
     try {
+      const preparedSite =
+        draft.site.siteLanguage === 'bilingual'
+          ? await prepareBilingualSite(draft.site)
+          : draft.site
+      const preparedBundle = buildProjectBundle(preparedSite, draft.domain)
+
       const result = await publishSiteToGitHubPages({
         token: settings.githubToken,
-        repoInput: draft.githubRepo || draft.slug,
+        repoInput:
+          draft.githubRepo ||
+          normalizeRepoFromDomain(draft.domain, draft.slug, settings.githubOwner),
         customDomain: draft.domain,
-        bundle,
-        siteName: draft.site.business.name,
+        bundle: preparedBundle,
+        siteName: preparedSite.business.name,
       })
 
       onUpdateDraft((prev) => ({
@@ -124,10 +133,11 @@ export function PublishAndCodePanel({
         status: 'published',
         publishedUrl: result.pagesUrl,
         lastPublishedAt: new Date().toISOString(),
+        site: preparedSite,
       }))
 
       toast.success(
-        `Publicado en GitHub Pages (${result.filesUploaded} archivos). Estará activo en ~30s.`,
+        `Publicado en GitHub Pages (${result.filesUploaded} archivos). Activo en ~30s.`,
       )
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error al publicar en GitHub Pages')
@@ -246,7 +256,11 @@ export function PublishAndCodePanel({
             value={draft.domain}
             onChange={(e) => {
               const dom = e.target.value
-              onUpdateDraft((prev) => ({ ...prev, domain: dom }))
+              onUpdateDraft((prev) => ({
+                ...prev,
+                domain: dom,
+                githubRepo: normalizeRepoFromDomain(dom, prev.slug, settings.githubOwner),
+              }))
             }}
             placeholder="ej. mirestaurante.com"
             className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
@@ -390,14 +404,21 @@ export function PublishAndCodePanel({
           <button
             type="button"
             onClick={async () => {
-              const imgs = await downloadOptimizedZip(
-                draft.site,
-                draft.slug,
-                draft.domain,
-              )
-              toast.success(
-                `ZIP descargado con HTML + CSS + JS + CNAME + ${imgs} assets WebP`,
-              )
+              const toastId = toast.loading('Traduciendo y generando ZIP para GitHub...')
+              try {
+                const res = await downloadOptimizedZip(
+                  draft.site,
+                  draft.slug,
+                  draft.domain,
+                )
+                onUpdateDraft((prev) => ({ ...prev, site: res.preparedSite }))
+                toast.success(
+                  `ZIP descargado con HTML + CSS + JS + CNAME + ${res.assetsCount} assets WebP`,
+                  { id: toastId },
+                )
+              } catch {
+                toast.error('Error al generar ZIP', { id: toastId })
+              }
             }}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 py-2.5 px-3 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-slate-700"
           >
@@ -408,8 +429,14 @@ export function PublishAndCodePanel({
           <button
             type="button"
             onClick={async () => {
-              await downloadStandaloneHtml(draft.site, draft.slug)
-              toast.success(`Descargado ${draft.slug}.html (${singleKb} KB)`)
+              const toastId = toast.loading('Auto-traduciendo y generando HTML...')
+              try {
+                const prepared = await downloadStandaloneHtml(draft.site, draft.slug)
+                onUpdateDraft((prev) => ({ ...prev, site: prepared }))
+                toast.success(`Descargado ${draft.slug}.html (${singleKb} KB)`, { id: toastId })
+              } catch {
+                toast.error('Error al generar HTML', { id: toastId })
+              }
             }}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 py-2.5 px-3 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
           >

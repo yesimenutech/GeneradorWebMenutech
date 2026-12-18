@@ -60,14 +60,20 @@ export function buildFaviconDataUri(site: SiteConfig): string {
 
 export function renderMotifDivider(motif: MotifStyle): string {
   switch (motif) {
+    case 'tacos-cantina':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="112" height="32" viewBox="0 0 112 32" fill="none"><path d="M12 18c4-5 10-5 14 0" stroke="var(--olive)" stroke-width="1.6" stroke-linecap="round"/><path d="M86 18c4-5 10-5 14 0" stroke="var(--olive)" stroke-width="1.6" stroke-linecap="round"/><path d="M36 22C36 12.5 45 6 56 6C67 6 76 12.5 76 22Z" fill="var(--primary)" fill-opacity="0.22" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="round"/><path d="M40 20c5-3 10 2 16-1c5-3 11 2 16-1" stroke="var(--olive)" stroke-width="1.8" stroke-linecap="round"/><circle cx="48" cy="14" r="2" fill="var(--wine)"/><circle cx="57" cy="12" r="2" fill="var(--wine)"/><circle cx="64" cy="15" r="1.8" fill="var(--wine)"/><path d="M81 10c2.5 0 4.5 2.5 3.5 5.5c-.8 2.2-3 3.8-4.5 4.5c.8-2.2 0-4.2-.5-5.5c-.5-1.6 0-4.5 1.5-4.5z" fill="var(--wine)"/></svg><span class="motif-line"></span></div>`
     case 'mexicana-artesanal':
       return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="84" height="20" viewBox="0 0 84 20" fill="none"><polygon points="42,2 50,10 42,18 34,10" stroke="var(--primary)" stroke-width="1.6" fill="var(--wine)" fill-opacity="0.25"/><polygon points="20,6 24,10 20,14 16,10" fill="var(--olive)"/><polygon points="64,6 68,10 64,14 60,10" fill="var(--olive)"/><circle cx="42" cy="10" r="2.2" fill="var(--primary)"/></svg><span class="motif-line"></span></div>`
-    case 'italiana-trattoria':
-      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="68" height="20" viewBox="0 0 68 20" fill="none" stroke="var(--olive)" stroke-width="1.5" stroke-linecap="round"><path d="M14 12c8-8 14-8 20 0"/><path d="M34 12c6-8 12-8 20 0"/><circle cx="34" cy="10" r="2.5" fill="var(--wine)" stroke="none"/></svg><span class="motif-line"></span></div>`
-    case 'cafe-botanico':
-      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="56" height="18" viewBox="0 0 56 18" fill="none" stroke="var(--primary)" stroke-width="1.5"><path d="M28 16V4"/><path d="M28 11c-5-4-10-4-12 0 4 3 8 3 12 0z" fill="var(--olive)" fill-opacity="0.25"/><path d="M28 8c5-4 10-4 12 0-4 3-8 3-12 0z" fill="var(--olive)" fill-opacity="0.25"/></svg><span class="motif-line"></span></div>`
-    case 'urbana-moderna':
-      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="48" height="12" viewBox="0 0 48 12" fill="var(--primary)"><rect x="2" y="2" width="10" height="8" transform="skewX(-20)"/><rect x="18" y="2" width="10" height="8" transform="skewX(-20)" opacity="0.7"/><rect x="34" y="2" width="10" height="8" transform="skewX(-20)" opacity="0.4"/></svg><span class="motif-line"></span></div>`
+    case 'pizza-horno':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="88" height="28" viewBox="0 0 88 28" fill="none"><path d="M44 4L58 23C50 26 38 26 30 23L44 4Z" fill="var(--primary)" fill-opacity="0.22" stroke="var(--primary)" stroke-width="1.7" stroke-linejoin="round"/><circle cx="44" cy="15" r="2.1" fill="var(--wine)"/><circle cx="40" cy="20" r="1.8" fill="var(--wine)"/><circle cx="49" cy="19" r="1.8" fill="var(--olive)"/><path d="M16 15c6-5 10-5 14 0M58 15c4-5 8-5 14 0" stroke="var(--olive)" stroke-width="1.5" stroke-linecap="round"/></svg><span class="motif-line"></span></div>`
+    case 'cafe-artisan':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="78" height="28" viewBox="0 0 78 28" fill="none" stroke="var(--primary)" stroke-width="1.6" stroke-linecap="round"><path d="M29 12h18v7a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7v-7z" fill="var(--primary)" fill-opacity="0.16"/><path d="M47 14h3a3 3 0 0 1 0 6h-3"/><path d="M35 8c0-2 2-3 2-5M41 8c0-2 2-3 2-5"/></svg><span class="motif-line"></span></div>`
+    case 'mariscos-costa':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="88" height="24" viewBox="0 0 88 24" fill="none" stroke="var(--primary)" stroke-width="1.7" stroke-linecap="round"><path d="M14 14c5-5 10-5 15 0s10 5 15 0s10-5 15 0s10 5 15 0"/><circle cx="44" cy="7" r="2.5" fill="var(--wine)" stroke="none"/></svg><span class="motif-line"></span></div>`
+    case 'sushi-zen':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="76" height="26" viewBox="0 0 76 26" fill="none" stroke="var(--primary)" stroke-width="1.7" stroke-linecap="round"><path d="M20 7h36M24 12h28M29 12v11M47 12v11"/><circle cx="38" cy="17" r="3" fill="var(--wine)" stroke="none"/></svg><span class="motif-line"></span></div>`
+    case 'burgers-grill':
+      return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="76" height="26" viewBox="0 0 76 26" fill="none"><path d="M38 4c3 4 7 7 7 12a7 7 0 1 1-14 0c0-3.5 2-6.5 4-8.5c0 2.5 1.5 3.5 3 3.5c0-3 0-5 0-7z" fill="var(--primary)" fill-opacity="0.25" stroke="var(--primary)" stroke-width="1.6"/></svg><span class="motif-line"></span></div>`
     default:
       return `<div class="motif-divider" aria-hidden="true"><span class="motif-line"></span><svg width="52" height="16" viewBox="0 0 52 16" fill="none"><path d="M26 2L32 8L26 14L20 8Z" stroke="var(--primary)" stroke-width="1.4"/><circle cx="10" cy="8" r="2" fill="var(--primary)"/><circle cx="42" cy="8" r="2" fill="var(--primary)"/></svg><span class="motif-line"></span></div>`
   }
@@ -358,6 +364,20 @@ export function buildSharedCss(site: SiteConfig): string {
   const altTexture = isDarkSite
     ? 'radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0)'
     : 'radial-gradient(rgba(0,0,0,0.035) 1px, transparent 0)'
+
+  const anim = site.theme.headingAnimation || 'fade-up'
+  const heroAnimCss =
+    anim === 'shimmer-gold'
+      ? `.hero h1 { background: linear-gradient(105deg, #ffffff 18%, var(--primary) 48%, #ffffff 78%); background-size: 220% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: mtShimmer 4.5s linear infinite; }`
+      : anim === 'neon-glow'
+        ? `.hero h1 { text-shadow: 0 0 20px color-mix(in srgb, var(--primary) 68%, transparent), 0 4px 14px rgba(0,0,0,0.5); animation: mtGlow 3s ease-in-out infinite alternate; }`
+        : anim === 'stamp-reveal'
+          ? `.hero h1 { animation: mtStamp 0.85s cubic-bezier(0.22, 1, 0.36, 1) both; }`
+          : anim === 'letter-breathe'
+            ? `.hero h1 { animation: mtBreathe 5.5s ease-in-out infinite; }`
+            : anim === 'fade-up'
+              ? `.hero h1 { animation: mtFadeUp 0.9s ease-out both; }`
+              : ''
 
   return `
 :root {
@@ -679,8 +699,21 @@ ${
 }`
     : ''
 }
+@keyframes mtFadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes mtShimmer { 0% { background-position: 0% center; } 100% { background-position: 220% center; } }
+@keyframes mtGlow { from { text-shadow: 0 0 12px color-mix(in srgb, var(--primary) 45%, transparent); } to { text-shadow: 0 0 28px color-mix(in srgb, var(--primary) 88%, transparent); } }
+@keyframes mtStamp { 0% { opacity: 0; transform: scale(1.1); letter-spacing: 0.06em; } 100% { opacity: 1; transform: scale(1); } }
+@keyframes mtBreathe { 0%, 100% { letter-spacing: -0.02em; } 50% { letter-spacing: 0.02em; } }
+${heroAnimCss}
+${
+  site.theme.motifStyle === 'tacos-cantina'
+    ? `.top-ribbon { border-bottom-width: 0; position: relative; }
+.top-ribbon::after { content: ''; display: block; height: 6px; background: repeating-linear-gradient(-45deg, var(--primary) 0 10px, var(--wine) 10px 20px, var(--olive) 20px 30px); margin-top: 6px; }`
+    : ''
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .hero h1 { animation: none !important; }
   .btn:hover, .photo-card:hover img { transform: none; }
 }
 `

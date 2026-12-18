@@ -36,11 +36,22 @@ export type SocialPlatform =
   | 'web'
 
 export type MotifStyle =
+  | 'tacos-cantina'
   | 'mexicana-artesanal'
   | 'elegante-bistro'
-  | 'italiana-trattoria'
-  | 'urbana-moderna'
-  | 'cafe-botanico'
+  | 'pizza-horno'
+  | 'cafe-artisan'
+  | 'mariscos-costa'
+  | 'sushi-zen'
+  | 'burgers-grill'
+
+export type HeadingAnimation =
+  | 'none'
+  | 'fade-up'
+  | 'shimmer-gold'
+  | 'neon-glow'
+  | 'stamp-reveal'
+  | 'letter-breathe'
 
 export type ImageFrameStyle = 'clean' | 'arched' | 'editorial-border' | 'organic'
 
@@ -74,8 +85,11 @@ export interface MenuHighlightItem {
 export interface PromoCard {
   id: string
   badge: string
+  badgeEn?: string
   title: string
+  titleEn?: string
   subtitle: string
+  subtitleEn?: string
 }
 
 export interface TestimonialItem {
@@ -83,6 +97,7 @@ export interface TestimonialItem {
   author: string
   rating: number
   quote: string
+  quoteEn?: string
   source: string
 }
 
@@ -124,6 +139,7 @@ export interface SiteTheme {
   cardStyle: CardStyle
   buttonStyle: ButtonStyle
   headingScale: HeadingScale
+  headingAnimation: HeadingAnimation
   motifStyle: MotifStyle
   imageFrameStyle: ImageFrameStyle
 }
@@ -202,6 +218,7 @@ export interface SiteConfig {
     paragraphs: string
     paragraphsEn?: string
     vision?: string
+    visionEn?: string
     images: MediaAsset[]
   }
   menuHighlights: {
@@ -213,53 +230,73 @@ export interface SiteConfig {
   }
   promo: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     description: string
+    descriptionEn?: string
     cards: PromoCard[]
     images: MediaAsset[]
   }
   gallery: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     facadeImages: MediaAsset[]
     images: MediaAsset[]
   }
   catering: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     paragraphs: string
+    paragraphsEn?: string
     ctaLabel: string
+    ctaLabelEn?: string
     ctaUrl: string
     image: MediaAsset
   }
   delivery: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     paragraphs: string
+    paragraphsEn?: string
     badges: string[]
     image: MediaAsset
   }
   testimonials: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     googleReviewsUrl?: string
     items: TestimonialItem[]
   }
   reservationForm: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     description: string
+    descriptionEn?: string
     sendToWhatsApp: boolean
     successMessageEs: string
     successMessageEn: string
   }
   info: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     showMapEmbed: boolean
     autoMapFromAddress: boolean
     mapEmbedUrl: string
     extraNote: string
+    extraNoteEn?: string
   }
   socials: SocialLink[]
   seo: {

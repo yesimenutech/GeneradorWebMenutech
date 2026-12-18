@@ -439,11 +439,16 @@ export function AccountsView({
                   <button
                     type="button"
                     onClick={async () => {
-                      await downloadStandaloneHtml(client.site, client.slug)
-                      toast.success(`HTML descargado (${client.slug}.html)`)
+                      const toastId = toast.loading('Preparando y traduciendo HTML...')
+                      try {
+                        await downloadStandaloneHtml(client.site, client.slug)
+                        toast.success(`HTML descargado (${client.slug}.html)`, { id: toastId })
+                      } catch {
+                        toast.error('Error exportando HTML', { id: toastId })
+                      }
                     }}
                     className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
-                    title="Descargar index.html único"
+                    title="Descargar index.html único (auto-traducido ES/EN)"
                   >
                     <Download className="h-4 w-4" />
                   </button>
@@ -451,12 +456,17 @@ export function AccountsView({
                   <button
                     type="button"
                     onClick={async () => {
-                      const imgs = await downloadOptimizedZip(
-                        client.site,
-                        client.slug,
-                        client.domain,
-                      )
-                      toast.success(`ZIP para GitHub Pages listo (${imgs} imágenes)`)
+                      const toastId = toast.loading('Traduciendo y empaquetando ZIP...')
+                      try {
+                        const res = await downloadOptimizedZip(
+                          client.site,
+                          client.slug,
+                          client.domain,
+                        )
+                        toast.success(`ZIP para GitHub Pages listo (${res.assetsCount} imágenes WebP)`, { id: toastId })
+                      } catch {
+                        toast.error('Error empaquetando ZIP', { id: toastId })
+                      }
                     }}
                     className="rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     title="Descargar ZIP separado (HTML + CSS + JS + CNAME)"

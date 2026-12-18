@@ -1,6 +1,7 @@
 import type {
   ButtonStyle,
   CardStyle,
+  HeadingAnimation,
   HeadingScale,
   HeroLayout,
   ImageFrameStyle,
@@ -156,11 +157,23 @@ export const TEMPLATE_DEFINITIONS: TemplateMeta[] = [
 ]
 
 export const MOTIF_OPTIONS: Array<{ id: MotifStyle; label: string; desc: string }> = [
+  { id: 'tacos-cantina', label: 'Tacos & Cantina SVG', desc: 'Taco artesanal ilustrado, chile, limón y papel picado' },
   { id: 'mexicana-artesanal', label: 'Mexicana Artesanal', desc: 'Rombos geométricos, vino y detalles olivo' },
   { id: 'elegante-bistro', label: 'Alta Gama / Bistró', desc: 'Filetes dorados dobles y ornamentos clásicos' },
-  { id: 'italiana-trattoria', label: 'Trattoria / Olivo', desc: 'Ramas botánicas y marcos en arco' },
-  { id: 'urbana-moderna', label: 'Urbana & Express', desc: 'Bordes marcados, ticker superior y dinamismo' },
-  { id: 'cafe-botanico', label: 'Botánico & Café', desc: 'Curvas orgánicas y textura cálida de papel' },
+  { id: 'pizza-horno', label: 'Pizza & Horno de Leña', desc: 'Rebanada artesanal SVG y ramas de olivo' },
+  { id: 'cafe-artisan', label: 'Café & Panadería SVG', desc: 'Taza humeante ilustrada y hojas botánicas' },
+  { id: 'mariscos-costa', label: 'Mariscos & Costa', desc: 'Olas marinas, concha estilizada y cítricos' },
+  { id: 'sushi-zen', label: 'Sushi & Cocina Asiática', desc: 'Arco Torii minimalista y líneas zen' },
+  { id: 'burgers-grill', label: 'Burgers & Grill', desc: 'Llama de parrilla SVG y cintas dinámicas' },
+]
+
+export const HEADING_ANIMATION_OPTIONS: Array<{ id: HeadingAnimation; label: string; desc: string }> = [
+  { id: 'fade-up', label: 'Entrada Suave (Fade Up)', desc: 'Despliegue limpio al cargar la portada' },
+  { id: 'shimmer-gold', label: 'Brillo Metálico / Dorado', desc: 'Destello animado continuo sobre el título' },
+  { id: 'neon-glow', label: 'Resplandor Cantina / Bar', desc: 'Pulso luminoso elegante con color de marca' },
+  { id: 'stamp-reveal', label: 'Sello Artesanal', desc: 'Entrada con escala firme tipo rótulo clásico' },
+  { id: 'letter-breathe', label: 'Respiración Editorial', desc: 'Expansión sutil de letras con estilo lujo' },
+  { id: 'none', label: 'Estática (Sin animación)', desc: 'Texto fijo inmediato' },
 ]
 
 export const IMAGE_FRAME_OPTIONS: Array<{ id: ImageFrameStyle; label: string }> = [
@@ -178,6 +191,7 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
   cardStyle: CardStyle
   buttonStyle: ButtonStyle
   headingScale: HeadingScale
+  headingAnimation: HeadingAnimation
   borderRadius: 'sharp' | 'rounded' | 'pill'
   motifStyle: MotifStyle
   imageFrameStyle: ImageFrameStyle
@@ -192,6 +206,7 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
         cardStyle: 'bordered',
         buttonStyle: 'solid',
         headingScale: 'large',
+        headingAnimation: 'shimmer-gold',
         borderRadius: 'rounded',
         motifStyle: 'elegante-bistro',
         imageFrameStyle: 'editorial-border',
@@ -205,8 +220,9 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
         cardStyle: 'shadow',
         buttonStyle: 'gradient',
         headingScale: 'impact',
+        headingAnimation: 'stamp-reveal',
         borderRadius: 'rounded',
-        motifStyle: 'urbana-moderna',
+        motifStyle: 'tacos-cantina',
         imageFrameStyle: 'clean',
       }
     case 'minimal-nordic':
@@ -218,8 +234,9 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
         cardStyle: 'bordered',
         buttonStyle: 'outline',
         headingScale: 'normal',
+        headingAnimation: 'fade-up',
         borderRadius: 'pill',
-        motifStyle: 'cafe-botanico',
+        motifStyle: 'cafe-artisan',
         imageFrameStyle: 'arched',
       }
     case 'fine-split':
@@ -231,8 +248,9 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
         cardStyle: 'elevated',
         buttonStyle: 'solid',
         headingScale: 'large',
+        headingAnimation: 'letter-breathe',
         borderRadius: 'sharp',
-        motifStyle: 'italiana-trattoria',
+        motifStyle: 'pizza-horno',
         imageFrameStyle: 'editorial-border',
       }
     default:
@@ -244,6 +262,7 @@ export function getTemplateLayoutDefaults(templateId: TemplateId): {
         cardStyle: 'shadow',
         buttonStyle: 'solid',
         headingScale: 'large',
+        headingAnimation: 'fade-up',
         borderRadius: 'rounded',
         motifStyle: 'mexicana-artesanal',
         imageFrameStyle: 'editorial-border',
@@ -344,8 +363,62 @@ export const COLOR_PALETTES: ColorPalette[] = [
 
 export const FONT_PAIRS: FontPair[] = [
   {
+    id: 'rye-jakarta',
+    name: 'Rye + Plus Jakarta Sans',
+    category: 'Mexicana Cantina & Rótulo',
+    headingFont: "'Rye', serif",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
+    googleFontsQuery:
+      'Plus+Jakarta+Sans:wght@400;500;600;700&family=Rye',
+  },
+  {
+    id: 'shrikhand-dm',
+    name: 'Shrikhand + DM Sans',
+    category: 'Taquería Festiva & Retro',
+    headingFont: "'Shrikhand', serif",
+    bodyFont: "'DM Sans', sans-serif",
+    googleFontsQuery:
+      'DM+Sans:wght@400;500;700&family=Shrikhand',
+  },
+  {
+    id: 'spicyrice-jakarta',
+    name: 'Spicy Rice + Plus Jakarta',
+    category: 'Tacos, Street & Antojitos',
+    headingFont: "'Spicy Rice', serif",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
+    googleFontsQuery:
+      'Plus+Jakarta+Sans:wght@400;500;600;700&family=Spicy+Rice',
+  },
+  {
+    id: 'ewert-manrope',
+    name: 'Ewert + Manrope',
+    category: 'Grabado Artesanal & Mezcal',
+    headingFont: "'Ewert', serif",
+    bodyFont: "'Manrope', sans-serif",
+    googleFontsQuery:
+      'Ewert&family=Manrope:wght@400;500;600;700',
+  },
+  {
+    id: 'oleo-jakarta',
+    name: 'Oleo Script + Plus Jakarta',
+    category: 'Rotulación Clásica Mexicana',
+    headingFont: "'Oleo Script', cursive",
+    bodyFont: "'Plus Jakarta Sans', sans-serif",
+    googleFontsQuery:
+      'Oleo+Script:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700',
+  },
+  {
+    id: 'bungee-space',
+    name: 'Bungee + Space Grotesk',
+    category: 'Urbano / Impacto Moderno',
+    headingFont: "'Bungee', sans-serif",
+    bodyFont: "'Space Grotesk', sans-serif",
+    googleFontsQuery:
+      'Bungee&family=Space+Grotesk:wght@400;500;600;700',
+  },
+  {
     id: 'cinzel-jakarta',
-    name: 'Cinzel Decorative + Plus Jakarta Sans',
+    name: 'Cinzel + Plus Jakarta Sans',
     category: 'Lujo & Identidad Mexicana',
     headingFont: "'Cinzel', serif",
     bodyFont: "'Plus Jakarta Sans', sans-serif",
@@ -637,7 +710,7 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
     priceRange: '$$',
     paletteId: 'trattoria-oliva',
     fontPairId: 'cormorant-proza',
-    motifStyle: 'italiana-trattoria',
+    motifStyle: 'pizza-horno',
     recommendedTemplate: 'fine-split',
     tagline: 'Masa artesanal fermentada 48 horas',
     taglineEn: '48-hour fermented artisan dough & fresh pasta',
@@ -726,7 +799,7 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
     priceRange: '$',
     paletteId: 'cafe-crema',
     fontPairId: 'bistro-modern',
-    motifStyle: 'cafe-botanico',
+    motifStyle: 'cafe-artisan',
     recommendedTemplate: 'minimal-nordic',
     tagline: 'Café de especialidad y pan recién horneado',
     taglineEn: 'Specialty coffee & freshly baked pastry',
@@ -813,7 +886,7 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
     priceRange: '$$',
     paletteId: 'menutech-warm',
     fontPairId: 'street-display',
-    motifStyle: 'urbana-moderna',
+    motifStyle: 'burgers-grill',
     recommendedTemplate: 'vibrant-street',
     tagline: 'Smash burgers jugosas y papas crujientes',
     taglineEn: 'Juicy smash burgers & crispy hand-cut fries',
@@ -899,7 +972,7 @@ export const CUISINE_PRESETS: CuisinePreset[] = [
     priceRange: '$$$',
     paletteId: 'noir-dorado',
     fontPairId: 'bodoni-jost',
-    motifStyle: 'elegante-bistro',
+    motifStyle: 'sushi-zen',
     recommendedTemplate: 'dark-luxe',
     tagline: 'Cortes frescos y rollos de autor',
     taglineEn: 'Fresh cuts & signature omakase rolls',
@@ -1109,6 +1182,7 @@ export function createDefaultSiteConfig(
       cardStyle: layoutDefaults.cardStyle,
       buttonStyle: layoutDefaults.buttonStyle,
       headingScale: layoutDefaults.headingScale,
+      headingAnimation: layoutDefaults.headingAnimation,
       motifStyle: preset.motifStyle,
       imageFrameStyle: layoutDefaults.imageFrameStyle,
     },

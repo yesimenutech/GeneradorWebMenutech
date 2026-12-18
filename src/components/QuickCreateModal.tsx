@@ -19,7 +19,12 @@ import {
   createDefaultSiteConfig,
   type PresetIconKey,
 } from '../data/presets'
-import { buildAccountFromBrief, createId, slugify } from '../db/storage'
+import {
+  buildAccountFromBrief,
+  createId,
+  normalizeRepoFromDomain,
+  slugify,
+} from '../db/storage'
 import type {
   ClientAccount,
   IntegrationMode,
@@ -79,7 +84,12 @@ export function QuickCreateModal({
   if (!open) return null
 
   const previewSlug = slugify(name || 'mi-restaurante')
-  const defaultRepo = `${githubOwner || 'yesimenutech'}/${previewSlug}`
+  const previewDomain = customDomain
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/.*$/, '')
+  const defaultRepo = normalizeRepoFromDomain(previewDomain, previewSlug, githubOwner)
 
   async function handleBriefSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -144,7 +154,7 @@ export function QuickCreateModal({
         externalClientId: externalId.trim(),
         slug,
         domain: finalDomain,
-        githubRepo: `${githubOwner || 'yesimenutech'}/${slug}`,
+        githubRepo: normalizeRepoFromDomain(finalDomain, slug, githubOwner),
         publishedUrl: '',
         lastPublishedAt: '',
         status: 'draft',

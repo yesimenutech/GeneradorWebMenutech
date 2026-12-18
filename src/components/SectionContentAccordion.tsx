@@ -123,7 +123,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  hero: { ...prev.hero, eyebrow: e.target.value },
+                  hero: { ...prev.hero, eyebrow: e.target.value, eyebrowEn: undefined },
                 }))
               }
               placeholder="Etiqueta superior"
@@ -135,7 +135,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  hero: { ...prev.hero, headline: e.target.value },
+                  hero: { ...prev.hero, headline: e.target.value, headlineEn: undefined },
                 }))
               }
               placeholder="Título principal (H1)"
@@ -147,7 +147,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  hero: { ...prev.hero, subheadline: e.target.value },
+                  hero: { ...prev.hero, subheadline: e.target.value, subheadlineEn: undefined },
                 }))
               }
               placeholder="Subtítulo..."
@@ -200,7 +200,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  about: { ...prev.about, subtitle: e.target.value },
+                  about: { ...prev.about, subtitle: e.target.value, subtitleEn: undefined },
                 }))
               }
               placeholder="Subtítulo"
@@ -212,7 +212,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  about: { ...prev.about, title: e.target.value },
+                  about: { ...prev.about, title: e.target.value, titleEn: undefined },
                 }))
               }
               placeholder="Título"
@@ -224,7 +224,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  about: { ...prev.about, paragraphs: e.target.value },
+                  about: { ...prev.about, paragraphs: e.target.value, paragraphsEn: undefined },
                 }))
               }
               placeholder="Historia / Misión"
@@ -236,7 +236,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  about: { ...prev.about, vision: e.target.value },
+                  about: { ...prev.about, vision: e.target.value, visionEn: undefined },
                 }))
               }
               placeholder="Visión (opcional, aparece destacada)"
@@ -280,7 +280,7 @@ function SortableSectionAccordionRow({
                 onChange={(e) =>
                   onUpdateSite((prev) => ({
                     ...prev,
-                    menuHighlights: { ...prev.menuHighlights, title: e.target.value },
+                    menuHighlights: { ...prev.menuHighlights, title: e.target.value, titleEn: undefined },
                   }))
                 }
                 className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
@@ -322,7 +322,7 @@ function SortableSectionAccordionRow({
                     onChange={(e) =>
                       onUpdateSite((prev) => {
                         const items = [...prev.menuHighlights.items]
-                        items[idx] = { ...items[idx], name: e.target.value }
+                        items[idx] = { ...items[idx], name: e.target.value, nameEn: undefined }
                         return { ...prev, menuHighlights: { ...prev.menuHighlights, items } }
                       })
                     }
@@ -376,7 +376,7 @@ function SortableSectionAccordionRow({
                     onChange={(e) =>
                       onUpdateSite((prev) => {
                         const items = [...prev.menuHighlights.items]
-                        items[idx] = { ...items[idx], description: e.target.value }
+                        items[idx] = { ...items[idx], description: e.target.value, descriptionEn: undefined }
                         return { ...prev, menuHighlights: { ...prev.menuHighlights, items } }
                       })
                     }
@@ -399,7 +399,7 @@ function SortableSectionAccordionRow({
                 onChange={(e) =>
                   onUpdateSite((prev) => ({
                     ...prev,
-                    promo: { ...prev.promo, title: e.target.value },
+                    promo: { ...prev.promo, title: e.target.value, titleEn: undefined },
                   }))
                 }
                 className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
@@ -440,7 +440,7 @@ function SortableSectionAccordionRow({
                     onChange={(e) =>
                       onUpdateSite((prev) => {
                         const cards = [...prev.promo.cards]
-                        cards[idx] = { ...cards[idx], badge: e.target.value }
+                        cards[idx] = { ...cards[idx], badge: e.target.value, badgeEn: undefined }
                         return { ...prev, promo: { ...prev.promo, cards } }
                       })
                     }
@@ -452,7 +452,7 @@ function SortableSectionAccordionRow({
                     onChange={(e) =>
                       onUpdateSite((prev) => {
                         const cards = [...prev.promo.cards]
-                        cards[idx] = { ...cards[idx], title: e.target.value }
+                        cards[idx] = { ...cards[idx], title: e.target.value, titleEn: undefined }
                         return { ...prev, promo: { ...prev.promo, cards } }
                       })
                     }
@@ -480,7 +480,7 @@ function SortableSectionAccordionRow({
                   onChange={(e) =>
                     onUpdateSite((prev) => {
                       const cards = [...prev.promo.cards]
-                      cards[idx] = { ...cards[idx], subtitle: e.target.value }
+                      cards[idx] = { ...cards[idx], subtitle: e.target.value, subtitleEn: undefined }
                       return { ...prev, promo: { ...prev.promo, cards } }
                     })
                   }
@@ -645,7 +645,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  catering: { ...prev.catering, title: e.target.value },
+                  catering: { ...prev.catering, title: e.target.value, titleEn: undefined },
                 }))
               }
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
@@ -656,7 +656,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  catering: { ...prev.catering, paragraphs: e.target.value },
+                  catering: { ...prev.catering, paragraphs: e.target.value, paragraphsEn: undefined },
                 }))
               }
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
@@ -667,7 +667,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  catering: { ...prev.catering, ctaLabel: e.target.value },
+                  catering: { ...prev.catering, ctaLabel: e.target.value, ctaLabelEn: undefined },
                 }))
               }
               placeholder="Texto botón cotización"
@@ -696,7 +696,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  delivery: { ...prev.delivery, title: e.target.value },
+                  delivery: { ...prev.delivery, title: e.target.value, titleEn: undefined },
                 }))
               }
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
@@ -707,7 +707,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  delivery: { ...prev.delivery, paragraphs: e.target.value },
+                  delivery: { ...prev.delivery, paragraphs: e.target.value, paragraphsEn: undefined },
                 }))
               }
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
@@ -736,7 +736,7 @@ function SortableSectionAccordionRow({
                 onChange={(e) =>
                   onUpdateSite((prev) => ({
                     ...prev,
-                    testimonials: { ...prev.testimonials, title: e.target.value },
+                    testimonials: { ...prev.testimonials, title: e.target.value, titleEn: undefined },
                   }))
                 }
                 className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
@@ -818,7 +818,7 @@ function SortableSectionAccordionRow({
                   onChange={(e) =>
                     onUpdateSite((prev) => {
                       const items = [...prev.testimonials.items]
-                      items[idx] = { ...items[idx], quote: e.target.value }
+                      items[idx] = { ...items[idx], quote: e.target.value, quoteEn: undefined }
                       return { ...prev, testimonials: { ...prev.testimonials, items } }
                     })
                   }
@@ -838,7 +838,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  reservationForm: { ...prev.reservationForm, title: e.target.value },
+                  reservationForm: { ...prev.reservationForm, title: e.target.value, titleEn: undefined },
                 }))
               }
               placeholder="Título del formulario"
@@ -850,7 +850,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  reservationForm: { ...prev.reservationForm, description: e.target.value },
+                  reservationForm: { ...prev.reservationForm, description: e.target.value, descriptionEn: undefined },
                 }))
               }
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
@@ -884,7 +884,7 @@ function SortableSectionAccordionRow({
               onChange={(e) =>
                 onUpdateSite((prev) => ({
                   ...prev,
-                  info: { ...prev.info, extraNote: e.target.value },
+                  info: { ...prev.info, extraNote: e.target.value, extraNoteEn: undefined },
                 }))
               }
               placeholder="Nota extra (ej. Estacionamiento gratuito)"

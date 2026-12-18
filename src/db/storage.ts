@@ -50,6 +50,21 @@ export function slugify(text: string): string {
   )
 }
 
+export function normalizeRepoFromDomain(
+  domain: string,
+  slug: string,
+  githubOwner: string,
+): string {
+  const owner = (githubOwner || 'yesimenutech').trim()
+  const cleanDom = (domain || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/.*$/, '')
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+  return `${owner}/${cleanDom || slug}`
+}
+
 export function normalizeClient(raw: ClientAccount): ClientAccount {
   const defaults = getTemplateLayoutDefaults(raw.site.templateId)
   const existingOrder = raw.site.sectionsOrder || DEFAULT_SECTIONS_ORDER
@@ -62,10 +77,21 @@ export function normalizeClient(raw: ClientAccount): ClientAccount {
         ...existingOrder.slice(-1),
       ]
 
+  const legacyMotif = raw.site.theme.motifStyle as string
+  const safeMotif =
+    legacyMotif === 'italiana-trattoria'
+      ? 'pizza-horno'
+      : legacyMotif === 'urbana-moderna'
+        ? 'burgers-grill'
+        : legacyMotif === 'cafe-botanico'
+          ? 'cafe-artisan'
+          : (raw.site.theme.motifStyle ?? defaults.motifStyle)
+
   return {
     ...raw,
     externalClientId: raw.externalClientId ?? '',
-    githubRepo: raw.githubRepo ?? `yesimenutech/${raw.slug}`,
+    githubRepo:
+      raw.githubRepo ?? normalizeRepoFromDomain(raw.domain, raw.slug, 'yesimenutech'),
     publishedUrl: raw.publishedUrl ?? '',
     lastPublishedAt: raw.lastPublishedAt ?? '',
     driveLinks: raw.driveLinks ?? {
@@ -87,7 +113,8 @@ export function normalizeClient(raw: ClientAccount): ClientAccount {
         cardStyle: raw.site.theme.cardStyle ?? defaults.cardStyle,
         buttonStyle: raw.site.theme.buttonStyle ?? defaults.buttonStyle,
         headingScale: raw.site.theme.headingScale ?? defaults.headingScale,
-        motifStyle: raw.site.theme.motifStyle ?? defaults.motifStyle,
+        headingAnimation: raw.site.theme.headingAnimation ?? defaults.headingAnimation,
+        motifStyle: safeMotif,
         imageFrameStyle: raw.site.theme.imageFrameStyle ?? defaults.imageFrameStyle,
       },
       gallery: {
@@ -244,7 +271,7 @@ export function buildAccountFromBrief(
     externalClientId: parsed.externalClientId,
     slug,
     domain,
-    githubRepo: `${githubOwner || 'yesimenutech'}/${slug}`,
+    githubRepo: normalizeRepoFromDomain(domain, slug, githubOwner),
     publishedUrl: '',
     lastPublishedAt: '',
     status: 'draft',
@@ -368,7 +395,7 @@ export async function ensureSeededData(): Promise<{
         externalClientId: '47632',
         slug: 'trattoria-bella-notte',
         domain: 'bellanotte.menutech.xyz',
-        githubRepo: 'yesimenutech/trattoria-bella-notte',
+        githubRepo: 'yesimenutech/bellanotte.menutech.xyz',
         publishedUrl: '',
         lastPublishedAt: '',
         status: 'review',
@@ -506,12 +533,13 @@ export async function importClientsFromCsv(
     }
 
     const slug = slugify(name)
+    const domain = `${slug}.online`
     const account: ClientAccount = normalizeClient({
       id: createId('cli'),
       externalClientId: '',
       slug,
-      domain: `${slug}.online`,
-      githubRepo: `yesimenutech/${slug}`,
+      domain,
+      githubRepo: normalizeRepoFromDomain(domain, slug, 'yesimenutech'),
       publishedUrl: '',
       lastPublishedAt: '',
       status: 'draft',

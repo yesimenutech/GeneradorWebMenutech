@@ -1,4 +1,5 @@
 import type { SectionKey, SiteConfig } from '../types/site'
+import { prepareBilingualSite } from '../utils/autoTranslator'
 import {
   buildFaviconDataUri,
   buildJsonLd,
@@ -53,6 +54,33 @@ function renderParagraphs(text: string): string {
     .filter(Boolean)
     .map((line) => `<p>${escHtml(line)}</p>`)
     .join('')
+}
+
+function renderBilingualParagraphs(
+  esText: string,
+  enText: string | undefined,
+  site: SiteConfig,
+): string {
+  const esLines = esText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const enLines = (enText || esText)
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+  return esLines
+    .map((lineEs, i) => {
+      const lineEn = enLines[i] ?? lineEs
+      return `<p${getBilingualAttr(lineEs, lineEn, site)}>${escHtml(pickText(lineEs, lineEn, site))}</p>`
+    })
+    .join('')
+}
+
+function getPhAttr(esPh: string, enPh: string, site: SiteConfig): string {
+  if (site.siteLanguage !== 'bilingual') return ''
+  return ` data-es-ph="${escHtml(esPh)}" data-en-ph="${escHtml(enPh)}"`
 }
 
 function renderHeroSection(site: SiteConfig): string {
@@ -161,14 +189,16 @@ function renderSectionBlock(
       const tEn = about.titleEn || about.title
       const sEs = about.subtitle
       const sEn = about.subtitleEn || about.subtitle
+      const vEs = about.vision || ''
+      const vEn = about.visionEn || vEs
 
       return `<section id="about" class="section${altClass}">
   <div class="container split-grid">
     <div>
       ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
       <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
-      ${renderParagraphs(pickText(about.paragraphs, about.paragraphsEn || about.paragraphs, site))}
-      ${about.vision?.trim() ? `<div class="vision-box"><strong>${escHtml(pickText('Visión:', 'Vision:', site))}</strong> ${escHtml(about.vision)}</div>` : ''}
+      ${renderBilingualParagraphs(about.paragraphs, about.paragraphsEn, site)}
+      ${vEs.trim() ? `<div class="vision-box"><strong${getBilingualAttr('Visión:', 'Vision:', site)}>${escHtml(pickText('Visión:', 'Vision:', site))}</strong> <span${getBilingualAttr(vEs, vEn, site)}>${escHtml(pickText(vEs, vEn, site))}</span></div>` : ''}
     </div>
     ${
       imgs.length > 0
@@ -234,23 +264,35 @@ function renderSectionBlock(
 
     case 'promo': {
       const { promo } = site
+      const tEs = promo.title
+      const tEn = promo.titleEn || promo.title
+      const sEs = promo.subtitle
+      const sEn = promo.subtitleEn || promo.subtitle
+      const dEs = promo.description
+      const dEn = promo.descriptionEn || promo.description
       return `<section id="promo" class="section${altClass}">
   <div class="container">
     <div class="section-head">
-      ${promo.subtitle ? `<span class="eyebrow">${escHtml(promo.subtitle)}</span>` : ''}
-      <h2>${escHtml(promo.title)}</h2>
+      ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
       ${motif}
-      ${promo.description ? `<p>${escHtml(promo.description)}</p>` : ''}
+      ${dEs ? `<p${getBilingualAttr(dEs, dEn, site)}>${escHtml(pickText(dEs, dEn, site))}</p>` : ''}
     </div>
     <div class="cards-3">
       ${promo.cards
-        .map(
-          (card) => `<article class="surface-card">
-        ${card.badge ? `<span class="badge" style="margin-bottom:.65rem">${escHtml(card.badge)}</span>` : ''}
-        <h3 style="font-size:1.22rem">${escHtml(card.title)}</h3>
-        <p style="margin:0">${escHtml(card.subtitle)}</p>
-      </article>`,
-        )
+        .map((card) => {
+          const bEs = card.badge
+          const bEn = card.badgeEn || card.badge
+          const ctEs = card.title
+          const ctEn = card.titleEn || card.title
+          const csEs = card.subtitle
+          const csEn = card.subtitleEn || card.subtitle
+          return `<article class="surface-card">
+        ${bEs ? `<span class="badge" style="margin-bottom:.65rem"${getBilingualAttr(bEs, bEn, site)}>${escHtml(pickText(bEs, bEn, site))}</span>` : ''}
+        <h3 style="font-size:1.22rem"${getBilingualAttr(ctEs, ctEn, site)}>${escHtml(pickText(ctEs, ctEn, site))}</h3>
+        <p style="margin:0"${getBilingualAttr(csEs, csEn, site)}>${escHtml(pickText(csEs, csEn, site))}</p>
+      </article>`
+        })
         .join('')}
     </div>
   </div>
@@ -266,12 +308,16 @@ function renderSectionBlock(
         ...dishes.map((i) => ({ ...i, cat: 'platillo' as const })),
       ]
       if (allImgs.length === 0) return ''
+      const tEs = gallery.title
+      const tEn = gallery.titleEn || gallery.title
+      const sEs = gallery.subtitle
+      const sEn = gallery.subtitleEn || gallery.subtitle
 
       return `<section id="gallery" class="section${altClass}">
   <div class="container">
     <div class="section-head">
-      ${gallery.subtitle ? `<span class="eyebrow">${escHtml(gallery.subtitle)}</span>` : ''}
-      <h2>${escHtml(gallery.title)}</h2>
+      ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
       ${motif}
     </div>
     ${
@@ -300,16 +346,22 @@ function renderSectionBlock(
         ? `https://wa.me/${business.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hola, me gustaría cotizar catering con ${business.name}.`)}`
         : ''
       const ctaHref = catering.ctaUrl.trim() ? safeUrl(catering.ctaUrl) : waHref
+      const tEs = catering.title
+      const tEn = catering.titleEn || catering.title
+      const sEs = catering.subtitle
+      const sEn = catering.subtitleEn || catering.subtitle
+      const cEs = catering.ctaLabel
+      const cEn = catering.ctaLabelEn || catering.ctaLabel
       return `<section id="catering" class="section${altClass}">
   <div class="container split-grid">
     ${catering.image?.url ? `<div class="photo-card">${renderImg(catering.image, '')}</div>` : ''}
     <div>
-      ${catering.subtitle ? `<span class="eyebrow">${escHtml(catering.subtitle)}</span>` : ''}
-      <h2>${escHtml(catering.title)}</h2>
-      ${renderParagraphs(catering.paragraphs)}
+      ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
+      ${renderBilingualParagraphs(catering.paragraphs, catering.paragraphsEn, site)}
       ${
-        ctaHref && catering.ctaLabel
-          ? `<a class="btn btn-primary" href="${escHtml(ctaHref)}" target="_blank" rel="noopener noreferrer">${escHtml(catering.ctaLabel)}</a>`
+        ctaHref && cEs
+          ? `<a class="btn btn-primary" href="${escHtml(ctaHref)}" target="_blank" rel="noopener noreferrer"${getBilingualAttr(cEs, cEn, site)}>${escHtml(pickText(cEs, cEn, site))}</a>`
           : ''
       }
     </div>
@@ -319,12 +371,16 @@ function renderSectionBlock(
 
     case 'delivery': {
       const { delivery } = site
+      const tEs = delivery.title
+      const tEn = delivery.titleEn || delivery.title
+      const sEs = delivery.subtitle
+      const sEn = delivery.subtitleEn || delivery.subtitle
       return `<section id="delivery" class="section${altClass}">
   <div class="container split-grid">
     <div>
-      ${delivery.subtitle ? `<span class="eyebrow">${escHtml(delivery.subtitle)}</span>` : ''}
-      <h2>${escHtml(delivery.title)}</h2>
-      ${renderParagraphs(delivery.paragraphs)}
+      ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
+      ${renderBilingualParagraphs(delivery.paragraphs, delivery.paragraphsEn, site)}
       ${
         delivery.badges.length > 0
           ? `<div class="badges-row">${delivery.badges.map((b) => `<span class="badge">${escHtml(b)}</span>`).join('')}</div>`
@@ -340,22 +396,28 @@ function renderSectionBlock(
     case 'testimonials': {
       const { testimonials } = site
       if (testimonials.items.length === 0) return ''
+      const tEs = testimonials.title
+      const tEn = testimonials.titleEn || testimonials.title
+      const sEs = testimonials.subtitle
+      const sEn = testimonials.subtitleEn || testimonials.subtitle
       return `<section id="reviews" class="section${altClass}">
   <div class="container">
     <div class="section-head">
-      ${testimonials.subtitle ? `<span class="eyebrow">${escHtml(testimonials.subtitle)}</span>` : ''}
-      <h2>${escHtml(testimonials.title)}</h2>
+      ${sEs ? `<span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>` : ''}
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
       ${motif}
     </div>
     <div class="cards-3">
       ${testimonials.items
-        .map(
-          (item) => `<blockquote class="surface-card" style="margin:0">
+        .map((item) => {
+          const qEs = item.quote
+          const qEn = item.quoteEn || item.quote
+          return `<blockquote class="surface-card" style="margin:0">
         <div style="display:flex;gap:3px;color:var(--primary);margin-bottom:.65rem" aria-label="${item.rating} estrellas">${renderUiIcon('star').repeat(Math.max(1, Math.min(5, item.rating)))}</div>
-        <p style="font-style:italic;color:var(--text)">"${escHtml(item.quote)}"</p>
+        <p style="font-style:italic;color:var(--text)"${getBilingualAttr(`"${qEs}"`, `"${qEn}"`, site)}>"${escHtml(pickText(qEs, qEn, site))}"</p>
         <footer style="font-size:.85rem;font-weight:700;color:var(--wine)">${escHtml(item.author)} · <span style="color:var(--muted);font-weight:500">${escHtml(item.source)}</span></footer>
-      </blockquote>`,
-        )
+      </blockquote>`
+        })
         .join('')}
     </div>
     ${
@@ -370,13 +432,21 @@ function renderSectionBlock(
     case 'reservationForm': {
       const { reservationForm, business } = site
       const waDigits = business.whatsapp.replace(/\D/g, '')
+      const tEs = reservationForm.title
+      const tEn = reservationForm.titleEn || 'Book a Table or Contact Us'
+      const sEs = reservationForm.subtitle
+      const sEn = reservationForm.subtitleEn || 'Reservations & Inquiries'
+      const dEs = reservationForm.description
+      const dEn =
+        reservationForm.descriptionEn ||
+        'Send us your reservation details or inquiry and our team will confirm promptly.'
       return `<section id="reservas" class="section${altClass}">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow"${getBilingualAttr(reservationForm.subtitle, 'Reservations & Inquiries', site)}>${escHtml(pickText(reservationForm.subtitle, 'Reservations & Inquiries', site))}</span>
-      <h2${getBilingualAttr(reservationForm.title, 'Book a Table or Contact Us', site)}>${escHtml(pickText(reservationForm.title, 'Book a Table or Contact Us', site))}</h2>
+      <span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
       ${motif}
-      <p${getBilingualAttr(reservationForm.description, 'Send us your reservation details or inquiry and our team will confirm promptly.', site)}>${escHtml(pickText(reservationForm.description, 'Send us your reservation details or inquiry and our team will confirm promptly.', site))}</p>
+      <p${getBilingualAttr(dEs, dEn, site)}>${escHtml(pickText(dEs, dEn, site))}</p>
     </div>
 
     <div class="res-form-wrap">
@@ -384,7 +454,7 @@ function renderSectionBlock(
         <div class="form-grid">
           <div class="form-field">
             <label for="rf-name"${getBilingualAttr('Nombre completo', 'Full Name', site)}>${escHtml(pickText('Nombre completo', 'Full Name', site))}</label>
-            <input id="rf-name" type="text" required placeholder="Ej. María López" />
+            <input id="rf-name" type="text" required placeholder="${escHtml(pickText('Ej. María López', 'e.g. Jane Doe', site))}"${getPhAttr('Ej. María López', 'e.g. Jane Doe', site)} />
           </div>
           <div class="form-field">
             <label for="rf-phone"${getBilingualAttr('Teléfono / WhatsApp', 'Phone / WhatsApp', site)}>${escHtml(pickText('Teléfono / WhatsApp', 'Phone / WhatsApp', site))}</label>
@@ -396,11 +466,11 @@ function renderSectionBlock(
           </div>
           <div class="form-field">
             <label for="rf-guests"${getBilingualAttr('Personas y Hora', 'Party Size & Time', site)}>${escHtml(pickText('Personas y Hora', 'Party Size & Time', site))}</label>
-            <input id="rf-guests" type="text" required placeholder="4 personas · 7:30 PM" />
+            <input id="rf-guests" type="text" required placeholder="${escHtml(pickText('4 personas · 7:30 PM', '4 guests · 7:30 PM', site))}"${getPhAttr('4 personas · 7:30 PM', '4 guests · 7:30 PM', site)} />
           </div>
           <div class="form-field full">
             <label for="rf-notes"${getBilingualAttr('Notas o tipo de evento', 'Notes or Special Request', site)}>${escHtml(pickText('Notas o tipo de evento', 'Notes or Special Request', site))}</label>
-            <textarea id="rf-notes" rows="2" placeholder="Mesa en terraza, cumpleaños, alergias..."></textarea>
+            <textarea id="rf-notes" rows="2" placeholder="${escHtml(pickText('Mesa en terraza, cumpleaños, alergias...', 'Patio seating, birthday, allergies...', site))}"${getPhAttr('Mesa en terraza, cumpleaños, alergias...', 'Patio seating, birthday, allergies...', site)}></textarea>
           </div>
         </div>
         <div style="margin-top:1.2rem;display:flex;flex-wrap:wrap;gap:.75rem;justify-content:flex-end">
@@ -422,6 +492,12 @@ function renderSectionBlock(
       const phoneLabel = pickText('Teléfono y Contacto', 'Phone & Contact', site)
       const addressLabel = pickText('Dirección', 'Location', site)
       const mapBtnLabel = pickText('Cómo llegar en Google Maps', 'Get Directions on Maps', site)
+      const tEs = info.title
+      const tEn = info.titleEn || 'Location & Hours'
+      const sEs = info.subtitle
+      const sEn = info.subtitleEn || 'Visit Us'
+      const nEs = info.extraNote
+      const nEn = info.extraNoteEn || info.extraNote
 
       const fullAddr = [business.address, business.cityStateZip].filter(Boolean).join(', ')
       const autoMapSrc =
@@ -433,10 +509,10 @@ function renderSectionBlock(
       return `<section id="info" class="section${altClass}">
   <div class="container">
     <div class="section-head">
-      <span class="eyebrow"${getBilingualAttr(info.subtitle, 'Visit Us', site)}>${escHtml(pickText(info.subtitle, 'Visit Us', site))}</span>
-      <h2${getBilingualAttr(info.title, 'Location & Hours', site)}>${escHtml(pickText(info.title, 'Location & Hours', site))}</h2>
+      <span class="eyebrow"${getBilingualAttr(sEs, sEn, site)}>${escHtml(pickText(sEs, sEn, site))}</span>
+      <h2${getBilingualAttr(tEs, tEn, site)}>${escHtml(pickText(tEs, tEn, site))}</h2>
       ${motif}
-      ${info.extraNote ? `<p>${escHtml(info.extraNote)}</p>` : ''}
+      ${nEs ? `<p${getBilingualAttr(nEs, nEn, site)}>${escHtml(pickText(nEs, nEn, site))}</p>` : ''}
     </div>
     <div class="cards-3">
       <div class="surface-card">
@@ -507,6 +583,7 @@ const INTERACTIVE_JS = `(function(){
     cur=cur==='es'?'en':'es';document.documentElement.lang=cur;
     langBtn.textContent=cur==='es'?'ES | EN':'EN | ES';
     document.querySelectorAll('[data-es][data-en]').forEach(function(el){el.textContent=el.getAttribute('data-'+cur)||el.textContent;});
+    document.querySelectorAll('[data-es-ph][data-en-ph]').forEach(function(el){el.setAttribute('placeholder',el.getAttribute('data-'+cur+'-ph')||el.getAttribute('placeholder')||'');});
   });}
 })();`
 
@@ -772,24 +849,27 @@ export function buildProjectBundle(
   }
 }
 
-export async function downloadStandaloneHtml(site: SiteConfig, slug: string): Promise<void> {
+export async function downloadStandaloneHtml(site: SiteConfig, slug: string): Promise<SiteConfig> {
   const { saveAs } = await import('file-saver')
-  const output = buildGeneratedSite(site)
+  const prepared = site.siteLanguage === 'bilingual' ? await prepareBilingualSite(site) : site
+  const output = buildGeneratedSite(prepared)
   const blob = new Blob([output.html], { type: 'text/html;charset=utf-8' })
   saveAs(blob, `${slug || 'index'}.html`)
+  return prepared
 }
 
 export async function downloadOptimizedZip(
   site: SiteConfig,
   slug: string,
   customDomain = '',
-): Promise<number> {
+): Promise<{ assetsCount: number; preparedSite: SiteConfig }> {
   const [{ default: JSZip }, { saveAs }] = await Promise.all([
     import('jszip'),
     import('file-saver'),
   ])
 
-  const bundle = buildProjectBundle(site, customDomain)
+  const prepared = site.siteLanguage === 'bilingual' ? await prepareBilingualSite(site) : site
+  const bundle = buildProjectBundle(prepared, customDomain)
   const zip = new JSZip()
 
   zip.file('index.html', bundle.indexHtml)
@@ -814,5 +894,5 @@ export async function downloadOptimizedZip(
     compressionOptions: { level: 9 },
   })
   saveAs(content, `${slug || 'sitio-web'}-github-pages.zip`)
-  return bundle.assets.length
+  return { assetsCount: bundle.assets.length, preparedSite: prepared }
 }

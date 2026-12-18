@@ -4,8 +4,10 @@ import {
   Download,
   ExternalLink,
   FileArchive,
+  Languages,
   Layers,
   Link2,
+  Loader2,
   Monitor,
   Moon,
   Palette,
@@ -27,12 +29,13 @@ import { toast } from 'sonner'
 import {
   COLOR_PALETTES,
   FONT_PAIRS,
+  HEADING_ANIMATION_OPTIONS,
   IMAGE_FRAME_OPTIONS,
   MOTIF_OPTIONS,
   TEMPLATE_DEFINITIONS,
   getTemplateLayoutDefaults,
 } from '../data/presets'
-import { createId } from '../db/storage'
+import { createId, normalizeRepoFromDomain } from '../db/storage'
 import {
   buildGeneratedSite,
   downloadOptimizedZip,
@@ -43,6 +46,7 @@ import type {
   ButtonStyle,
   CardStyle,
   ClientAccount,
+  HeadingAnimation,
   HeadingScale,
   HeroLayout,
   ImageFrameStyle,
@@ -55,6 +59,7 @@ import type {
   TemplateId,
 } from '../types/site'
 import { runSiteAudit } from '../utils/auditSite'
+import { prepareBilingualSite } from '../utils/autoTranslator'
 import { parseRawBusinessText } from '../utils/smartPaste'
 import { MediaField } from './MediaField'
 import { PublishAndCodePanel } from './PublishAndCodePanel'
@@ -93,6 +98,7 @@ export function EditorView({
   const [dirty, setDirty] = useState(false)
   const [smartText, setSmartText] = useState('')
   const [showSmartPaste, setShowSmartPaste] = useState(false)
+  const [translating, setTranslating] = useState(false)
 
   const persistSave = useCallback(
     async (target: ClientAccount, silent = false) => {
@@ -230,6 +236,23 @@ export function EditorView({
     }
   }
 
+  async function handleAutoTranslate() {
+    setTranslating(true)
+    const toastId = toast.loading('Detectando idioma y traduciendo ES ↔ EN...')
+    try {
+      const translatedSite = await prepareBilingualSite(draft.site)
+      translatedSite.siteLanguage = 'bilingual'
+      updateDraft((prev) => ({ ...prev, site: translatedSite }))
+      toast.success('Traducción ES ↔ EN lista. Prueba el botón ES | EN en la vista previa.', {
+        id: toastId,
+      })
+    } catch {
+      toast.error('No se pudo completar la traducción automática', { id: toastId })
+    } finally {
+      setTranslating(false)
+    }
+  }
+
   const s = draft.site
 
   return (
@@ -346,9 +369,30 @@ export function EditorView({
 
           <button
             type="button"
+            disabled={translating}
+            onClick={() => void handleAutoTranslate()}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
+            title="Traducir automáticamente todos los textos entre Inglés y Español"
+          >
+            {translating ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />
+            ) : (
+              <Languages className="h-3.5 w-3.5 text-orange-600" />
+            )}
+            <span className="hidden xl:inline">Traducir ES↔EN</span>
+          </button>
+
+          <button
+            type="button"
             onClick={async () => {
-              await downloadStandaloneHtml(s, draft.slug)
-              toast.success(`Descargado ${draft.slug}.html (${sizeKb} KB)`)
+              const toastId = toast.loading('Traduciendo y generando HTML...')
+              try {
+                const prepared = await downloadStandaloneHtml(s, draft.slug)
+                updateDraft((prev) => ({ ...prev, site: prepared }))
+                toast.success(`Descargado ${draft.slug}.html (${sizeKb} KB)`, { id: toastId })
+              } catch {
+                toast.error('Error al descargar HTML', { id: toastId })
+              }
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-slate-700"
             title="Descargar HTML único"
@@ -360,8 +404,16 @@ export function EditorView({
           <button
             type="button"
             onClick={async () => {
-              const imgs = await downloadOptimizedZip(s, draft.slug, draft.domain)
-              toast.success(`ZIP listo para GitHub Pages (${imgs} assets)`)
+              const toastId = toast.loading('Traduciendo y empaquetando ZIP...')
+              try {
+                const res = await downloadOptimizedZip(s, draft.slug, draft.domain)
+                updateDraft((prev) => ({ ...prev, site: res.preparedSite }))
+                toast.success(`ZIP listo para GitHub Pages (${res.assetsCount} assets WebP)`, {
+                  id: toastId,
+                })
+              } catch {
+                toast.error('Error al generar ZIP', { id: toastId })
+              }
             }}
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
             title="Descargar ZIP separado para GitHub Pages"
@@ -816,6 +868,31 @@ export function EditorView({
 
                   <div>
                     <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Animación de Tipografía en Portada
+                    </label>
+                    <select
+                      value={s.theme.headingAnimation}
+                      onChange={(e) =>
+                        updateSite((prev) => ({
+                          ...prev,
+                          theme: {
+                            ...prev.theme,
+                            headingAnimation: e.target.value as HeadingAnimation,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
+                    >
+                      {HEADING_ANIMATION_OPTIONS.map((ha) => (
+                        <option key={ha.id} value={ha.id}>
+                          {ha.label} — {ha.desc}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
                       Redondez de Esquinas
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -892,6 +969,46 @@ export function EditorView({
                     Datos Únicos del Negocio
                   </h2>
                   <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        ID Cliente
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.externalClientId}
+                        onChange={(e) =>
+                          updateDraft((prev) => ({
+                            ...prev,
+                            externalClientId: e.target.value,
+                          }))
+                        }
+                        placeholder="Ej. 47631"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        Dominio (Auto-nombra Repo GitHub)
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.domain}
+                        onChange={(e) => {
+                          const dom = e.target.value
+                          updateDraft((prev) => ({
+                            ...prev,
+                            domain: dom,
+                            githubRepo: normalizeRepoFromDomain(
+                              dom,
+                              prev.slug,
+                              settings.githubOwner,
+                            ),
+                          }))
+                        }}
+                        placeholder="ej. mirestaurante.online"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-900 dark:text-white"
+                      />
+                    </div>
                     <div className="sm:col-span-2">
                       <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Nombre del Restaurante
@@ -918,7 +1035,11 @@ export function EditorView({
                         onChange={(e) =>
                           updateSite((prev) => ({
                             ...prev,
-                            business: { ...prev.business, tagline: e.target.value },
+                            business: {
+                              ...prev.business,
+                              tagline: e.target.value,
+                              taglineEn: undefined,
+                            },
                           }))
                         }
                         className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
