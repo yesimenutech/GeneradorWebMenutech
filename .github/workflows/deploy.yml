@@ -1,4 +1,4 @@
-name: Deploy Menutech Studio to GitHub Pages
+name: Deploy Menutech Maker Web to GitHub Pages
 
 on:
   push:

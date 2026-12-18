@@ -1,40 +1,13 @@
-# Menutech Studio — Generador Web Optimizado
+# Menutech Maker Web
 
-Generador web multi-plantilla y multi-cuenta diseñado para crear, gestionar y exportar páginas web ultrarrápidas para restaurantes, listo para funcionar gratis en **GitHub Pages**.
+Generador web multi-plantilla, multi-cuenta y publicador directo a **GitHub Pages + GoDaddy**, diseñado para crear y entregar sitios web optimizados de restaurantes en minutos desde GitHub Pages de forma 100% gratuita.
 
-## Características principales
+## Qué incluye
 
-- **Multi-Cuenta ilimitado + Respaldo JSON + Importador CSV:** Administra decenas o cientos de cuentas de restaurantes en IndexedDB (`Dexie`), clona sitios en 1 clic e importa listas enteras desde CSV.
-- **Apartado de Usuarios y Operadores:** Crea administradores, editores o cuentas de cliente y asigna sitios web por operador.
-- **4 Plantillas Optimizadas:** *Clásica Editorial*, *Bistró Nocturno*, *Street & Express* y *Minimalista Café*, intercambiables sin perder el contenido.
-- **Pedidos Online y Reservas Flexibles:** Soporta tanto **Widget Menutech (`CUID` / `RUID`)** como **Enlace Directo (URL)**, WhatsApp, UberEats/DoorDash o modo oculto.
-- **Ahorro de tiempo al máximo:**
-  - Auto-relleno inteligente por giro (*Mexicana, Italiana, Cafetería, Burgers, Sushi, Steakhouse*).
-  - **Pegado Inteligente (Smart Paste):** pega texto de Google Maps/WhatsApp para rellenar teléfono, dirección, horarios y redes automáticamente.
-  - **Compresión WebP automática en el navegador:** reduce el peso de las fotos antes de exportar (con soporte opcional para Cloudinary *Unsigned Upload*).
-  - **Reordenamiento Drag & Drop** de secciones y **Fuente Única de Verdad** para dirección, teléfono y horarios.
-- **Salida Súper Optimizada (SEO & Rendimiento):**
-  - HTML5 semántico + CSS crítico minificado + Schema.org `Restaurant` JSON-LD + Open Graph + Favicon SVG.
-  - Exportación en **HTML único** o **ZIP completo** (`index.html`, `assets/*.webp`, `sitemap.xml`, `robots.txt`, `manifest.webmanifest`).
-
-## Librerías gratuitas utilizadas
-
-- `react` + `vite` + `tailwindcss`
-- `dexie` (IndexedDB para múltiples cuentas y usuarios sin servidor)
-- `@dnd-kit/core` + `@dnd-kit/sortable` (arrastrar y reordenar secciones)
-- `browser-image-compression` (conversión y compresión WebP en el navegador)
-- `jszip` + `file-saver` (empaquetado de sitios listos para hosting)
-- `lucide-react` + `sonner`
-
-## Desarrollo local
-
-```bash
-npm install
-npm run dev
-```
-
-## Publicar gratis en GitHub Pages
-
-1. Sube este proyecto a la rama `main` de tu repositorio `yesimenutech/GeneradorWebMenutech`.
-2. En GitHub, ve a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
-3. El workflow `.github/workflows/deploy.yml` compilará y publicará el sitio automáticamente.
+- **Modo Día y Modo Noche** en toda la interfaz del creador y en las páginas web generadas.
+- **5 Plantillas + Controles Visuales Granulares:** *Clásica Editorial*, *Bistró Nocturno*, *Street & Express*, *Minimalista Café* y *Galería Asimétrica*, con personalización en vivo de Hero, Navbar, Espaciado, Tarjetas, Botones, Colores y Tipografías editoriales.
+- **Editor Simplificado en 4 Pasos:** *Diseño*, *Negocio y Pedidos* (`Enlace Directo URL` o `Widget CUID/RUID`), *Contenido Drag & Drop* y *Publicar y Código*.
+- **Descarga Profesional de Código e Inspector:** inspecciona `index.html`, `css/styles.css`, `js/main.js`, `CNAME` y `sitemap.xml` en vivo o descarga el **ZIP separado** listo para GitHub Pages / hosting o un **HTML único**.
+- **Publicación Directa en Repositorio Propio de GitHub Pages + Guía DNS GoDaddy:** crea o actualiza el repositorio de cada cliente con 1 clic desde la API de GitHub, genera su archivo `CNAME` automático y verifica los registros DNS de GoDaddy.
+- **Compartir Link con tu Jefe / Equipo:** copia un enlace compartible (`#share=...`) que abre el diseño exacto en cualquier otra computadora usando solo el link de GitHub Pages.
+- **Multi-Cuenta + Usuarios + CSV + Respaldo JSON:** administra cientos de cuentas en IndexedDB (`Dexie`), clona sitios en 1 clic y comprime fotos a WebP en el navegador.

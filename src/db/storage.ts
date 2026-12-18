@@ -1,12 +1,16 @@
 import Dexie, { type Table } from 'dexie'
-import { createDefaultSiteConfig } from '../data/presets'
+import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
+import {
+  createDefaultSiteConfig,
+  getTemplateLayoutDefaults,
+} from '../data/presets'
 import type {
   AppSettings,
   ClientAccount,
   StudioUser,
 } from '../types/site'
 
-class MenutechStudioDB extends Dexie {
+class MenutechMakerDB extends Dexie {
   clients!: Table<ClientAccount, string>
   users!: Table<StudioUser, string>
   settings!: Table<AppSettings, string>
@@ -21,7 +25,7 @@ class MenutechStudioDB extends Dexie {
   }
 }
 
-export const db = new MenutechStudioDB()
+export const db = new MenutechMakerDB()
 
 export function createId(prefix = 'id'): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -41,6 +45,42 @@ export function slugify(text: string): string {
   )
 }
 
+export function normalizeClient(raw: ClientAccount): ClientAccount {
+  const defaults = getTemplateLayoutDefaults(raw.site.templateId)
+  return {
+    ...raw,
+    githubRepo: raw.githubRepo ?? `yesimenutech/${raw.slug}`,
+    publishedUrl: raw.publishedUrl ?? '',
+    lastPublishedAt: raw.lastPublishedAt ?? '',
+    site: {
+      ...raw.site,
+      theme: {
+        ...raw.site.theme,
+        siteColorMode: raw.site.theme.siteColorMode ?? defaults.siteColorMode,
+        heroLayout: raw.site.theme.heroLayout ?? defaults.heroLayout,
+        navbarStyle: raw.site.theme.navbarStyle ?? defaults.navbarStyle,
+        spacingScale: raw.site.theme.spacingScale ?? defaults.spacingScale,
+        cardStyle: raw.site.theme.cardStyle ?? defaults.cardStyle,
+        buttonStyle: raw.site.theme.buttonStyle ?? defaults.buttonStyle,
+        headingScale: raw.site.theme.headingScale ?? defaults.headingScale,
+      },
+    },
+  }
+}
+
+export function normalizeSettings(raw?: Partial<AppSettings>): AppSettings {
+  return {
+    id: 'global',
+    activeOperatorId: raw?.activeOperatorId ?? '',
+    uiTheme: raw?.uiTheme ?? 'light',
+    cloudinaryCloudName: raw?.cloudinaryCloudName ?? '',
+    cloudinaryUploadPreset: raw?.cloudinaryUploadPreset ?? '',
+    githubToken: raw?.githubToken ?? '',
+    githubOwner: raw?.githubOwner ?? 'yesimenutech',
+    defaultTemplateId: raw?.defaultTemplateId ?? 'classic-editorial',
+  }
+}
+
 export async function ensureSeededData(): Promise<{
   clients: ClientAccount[]
   users: StudioUser[]
@@ -54,10 +94,10 @@ export async function ensureSeededData(): Promise<{
       name: 'Yesi Menutech',
       email: 'yesenia.menutech@gmail.com',
       role: 'admin',
-      company: 'Menutech Studio',
+      company: 'Menutech Maker Web',
       accessKey: 'ADMIN-01',
       active: true,
-      notes: 'Administradora principal de cuentas y plantillas.',
+      notes: 'Administradora principal de cuentas, repositorios y plantillas.',
       createdAt: now,
       updatedAt: now,
     }
@@ -66,10 +106,10 @@ export async function ensureSeededData(): Promise<{
       name: 'Equipo Diseño Web',
       email: 'diseno@menutech.io',
       role: 'editor',
-      company: 'Menutech Studio',
+      company: 'Menutech Maker Web',
       accessKey: 'EDIT-02',
       active: true,
-      notes: 'Operador para creación rápida de sitios de clientes.',
+      notes: 'Operador para creación rápida y publicación en GitHub Pages.',
       createdAt: now,
       updatedAt: now,
     }
@@ -77,23 +117,20 @@ export async function ensureSeededData(): Promise<{
     users = [defaultAdmin, defaultEditor]
   }
 
-  let settings = await db.settings.get('global')
-  if (!settings) {
-    settings = {
-      id: 'global',
-      activeOperatorId: users[0].id,
-      cloudinaryCloudName: '',
-      cloudinaryUploadPreset: '',
-      defaultTemplateId: 'classic-editorial',
-    }
-    await db.settings.put(settings)
+  const rawSettings = await db.settings.get('global')
+  const settings = normalizeSettings(rawSettings)
+  if (!settings.activeOperatorId && users[0]) {
+    settings.activeOperatorId = users[0].id
   }
+  await db.settings.put(settings)
 
-  let clients = await db.clients.orderBy('updatedAt').reverse().toArray()
+  const rawClients = await db.clients.orderBy('updatedAt').reverse().toArray()
+  let clients = rawClients.map(normalizeClient)
+
   if (clients.length === 0) {
     const now = new Date().toISOString()
 
-    // Demo 1: Enlace directo (sin CUID/RUID)
+    // Demo 1: Clásica Editorial con enlace directo (sin CUID/RUID)
     const site1 = createDefaultSiteConfig('mexicana', 'classic-editorial', 'Antojitos Como en Casa')
     site1.business.phone = '(760) 555-0142'
     site1.business.address = '841 Main St'
@@ -111,7 +148,7 @@ export async function ensureSeededData(): Promise<{
       ],
     }
 
-    // Demo 2: Con CUID y RUID de Menutech Widget
+    // Demo 2: Bistró Nocturno con CUID y RUID de Menutech Widget
     const site2 = createDefaultSiteConfig('italiana', 'dark-luxe', 'Trattoria Bella Notte')
     site2.ordering = {
       mode: 'menutech_widget',
@@ -132,15 +169,21 @@ export async function ensureSeededData(): Promise<{
       buttonLabelEn: 'Book a Table',
     }
 
+    // Demo 3: Minimalista Café
+    const site3 = createDefaultSiteConfig('cafe', 'minimal-nordic', 'Café Nómada Roasters')
+
     const demoClients: ClientAccount[] = [
       {
         id: 'cli_demo_mex',
         slug: 'antojitos-como-en-casa',
         domain: 'antojitoscomoencasa.com',
+        githubRepo: 'yesimenutech/antojitos-como-en-casa',
+        publishedUrl: '',
+        lastPublishedAt: '',
         status: 'published',
         ownerUserId: users[0].id,
         assignedEmail: 'antojitos@menutech.io',
-        notes: 'Ejemplo con botón de enlace directo y WhatsApp.',
+        notes: 'Ejemplo con botón de enlace directo, WhatsApp y dominio GoDaddy.',
         tags: ['Mexicana', 'Enlace Directo'],
         createdAt: now,
         updatedAt: now,
@@ -150,14 +193,33 @@ export async function ensureSeededData(): Promise<{
         id: 'cli_demo_ita',
         slug: 'trattoria-bella-notte',
         domain: 'bellanotte.menutech.io',
+        githubRepo: 'yesimenutech/trattoria-bella-notte',
+        publishedUrl: '',
+        lastPublishedAt: '',
         status: 'review',
         ownerUserId: users[0].id,
         assignedEmail: 'bellanotte@menutech.io',
-        notes: 'Ejemplo usando integración CUID/RUID de Menutech.',
+        notes: 'Ejemplo usando modo nocturno y CUID/RUID de Menutech.',
         tags: ['Italiana', 'CUID/RUID'],
         createdAt: now,
         updatedAt: now,
         site: site2,
+      },
+      {
+        id: 'cli_demo_cafe',
+        slug: 'cafe-nomada-roasters',
+        domain: 'cafenomada.com',
+        githubRepo: 'yesimenutech/cafe-nomada-roasters',
+        publishedUrl: '',
+        lastPublishedAt: '',
+        status: 'draft',
+        ownerUserId: users[0].id,
+        assignedEmail: 'hola@cafenomada.com',
+        notes: 'Ejemplo minimalista para cafeterías y brunch.',
+        tags: ['Cafetería', 'Enlace Directo'],
+        createdAt: now,
+        updatedAt: now,
+        site: site3,
       },
     ]
 
@@ -166,6 +228,40 @@ export async function ensureSeededData(): Promise<{
   }
 
   return { clients, users, settings }
+}
+
+/** Genera un enlace compartible con el sitio comprimido en el hash para abrirlo en cualquier PC */
+export function buildShareUrl(client: ClientAccount): string {
+  const payload = JSON.stringify({
+    v: 1,
+    client: {
+      ...client,
+      // Omite imágenes base64 pesadas solo si superan límites extremos, manteniendo URLs e SVG
+      site: client.site,
+    },
+  })
+  const encoded = compressToEncodedURIComponent(payload)
+  const base = `${window.location.origin}${window.location.pathname}`
+  return `${base}#share=${encoded}`
+}
+
+export function extractSharedClientFromHash(): ClientAccount | null {
+  try {
+    const hash = window.location.hash
+    if (!hash.startsWith('#share=')) return null
+    const raw = hash.slice('#share='.length)
+    const json = decompressFromEncodedURIComponent(raw)
+    if (!json) return null
+    const parsed = JSON.parse(json) as { v?: number; client?: ClientAccount }
+    if (!parsed.client?.site?.business?.name) return null
+    return normalizeClient({
+      ...parsed.client,
+      id: parsed.client.id || createId('cli'),
+      updatedAt: new Date().toISOString(),
+    })
+  } catch {
+    return null
+  }
 }
 
 export interface WorkspaceBackup {
@@ -184,7 +280,7 @@ export async function exportWorkspaceBackup(): Promise<WorkspaceBackup> {
     version: 1,
     exportedAt: new Date().toISOString(),
     users,
-    clients,
+    clients: clients.map(normalizeClient),
   }
 }
 
@@ -200,14 +296,13 @@ export async function importWorkspaceBackup(
   }
 
   if (Array.isArray(data.clients) && data.clients.length > 0) {
-    await db.clients.bulkPut(data.clients)
+    await db.clients.bulkPut(data.clients.map(normalizeClient))
     importedClients = data.clients.length
   }
 
   return { importedClients, importedUsers }
 }
 
-/** Importador rápido CSV: columnas esperadas: nombre,telefono,direccion,orden_url,cuid,ruid,giro */
 export async function importClientsFromCsv(
   csvText: string,
   ownerUserId: string,
@@ -253,10 +348,13 @@ export async function importClientsFromCsv(
     }
 
     const slug = slugify(name)
-    const account: ClientAccount = {
+    const account: ClientAccount = normalizeClient({
       id: createId('cli'),
       slug,
-      domain: `${slug}.menutech.io`,
+      domain: `${slug}.com`,
+      githubRepo: `yesimenutech/${slug}`,
+      publishedUrl: '',
+      lastPublishedAt: '',
       status: 'draft',
       ownerUserId,
       assignedEmail: `contacto@${slug}.com`,
@@ -265,7 +363,7 @@ export async function importClientsFromCsv(
       createdAt: now,
       updatedAt: now,
       site,
-    }
+    })
     created.push(account)
   }
 

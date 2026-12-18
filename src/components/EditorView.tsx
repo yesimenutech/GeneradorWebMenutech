@@ -1,36 +1,34 @@
 import {
-  AlertTriangle,
   ArrowLeft,
   Check,
-  CheckCircle2,
-  Code2,
-  Copy,
   Download,
   ExternalLink,
   FileArchive,
-  Globe,
-  ImagePlus,
   Layers,
   Link2,
   Monitor,
+  Moon,
   Palette,
   Plus,
   Redo2,
+  Rocket,
   Save,
   Smartphone,
   Sparkles,
   Store,
+  Sun,
   Tablet,
   Trash2,
   Undo2,
   Wand2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import {
   COLOR_PALETTES,
   FONT_PAIRS,
   TEMPLATE_DEFINITIONS,
+  getTemplateLayoutDefaults,
 } from '../data/presets'
 import { createId } from '../db/storage'
 import {
@@ -40,59 +38,57 @@ import {
 } from '../generator/buildSite'
 import type {
   AppSettings,
+  ButtonStyle,
+  CardStyle,
   ClientAccount,
+  HeadingScale,
+  HeroLayout,
   IntegrationMode,
+  NavbarStyle,
   SiteConfig,
   SocialPlatform,
+  SpacingScale,
   TemplateId,
 } from '../types/site'
 import { runSiteAudit } from '../utils/auditSite'
-import { optimizeAndPrepareImage } from '../utils/imageOptimizer'
 import { parseRawBusinessText } from '../utils/smartPaste'
 import { MediaField } from './MediaField'
-import { SectionSorter } from './SectionSorter'
+import { PublishAndCodePanel } from './PublishAndCodePanel'
+import { SectionContentAccordion } from './SectionContentAccordion'
 
-type EditorTab = 'design' | 'sections' | 'business' | 'content' | 'seo'
+export type EditorTab = 'design' | 'business' | 'sections' | 'publish'
 type ViewportMode = 'desktop' | 'tablet' | 'mobile'
-type ContentSectionTab =
-  | 'hero'
-  | 'about'
-  | 'menu'
-  | 'promo'
-  | 'gallery'
-  | 'catering'
-  | 'delivery'
-  | 'testimonials'
-  | 'info'
 
 interface EditorViewProps {
   client: ClientAccount
   allClients: ClientAccount[]
   settings: AppSettings
+  initialTab?: EditorTab
   onBack: () => void
   onSelectClient: (clientId: string) => void
   onSaveClient: (updated: ClientAccount) => Promise<void>
+  onSaveSettings: (next: AppSettings) => Promise<void>
 }
 
 export function EditorView({
   client,
   allClients,
   settings,
+  initialTab = 'design',
   onBack,
   onSelectClient,
   onSaveClient,
+  onSaveSettings,
 }: EditorViewProps) {
   const [draft, setDraft] = useState<ClientAccount>(() => structuredClone(client))
   const [history, setHistory] = useState<SiteConfig[]>([])
   const [future, setFuture] = useState<SiteConfig[]>([])
-  const [activeTab, setActiveTab] = useState<EditorTab>('design')
-  const [contentTab, setContentTab] = useState<ContentSectionTab>('hero')
+  const [activeTab, setActiveTab] = useState<EditorTab>(initialTab)
   const [viewport, setViewport] = useState<ViewportMode>('desktop')
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [smartText, setSmartText] = useState('')
   const [showSmartPaste, setShowSmartPaste] = useState(false)
-  const galleryBatchRef = useRef<HTMLInputElement>(null)
 
   const persistSave = useCallback(
     async (target: ClientAccount, silent = false) => {
@@ -112,14 +108,18 @@ export function EditorView({
     [onSaveClient],
   )
 
-  // Autoguardado suave cada 1.2s tras editar
   useEffect(() => {
     if (!dirty) return
     const timer = window.setTimeout(() => {
       void persistSave(draft, true)
-    }, 1200)
+    }, 1100)
     return () => window.clearTimeout(timer)
   }, [draft, dirty, persistSave])
+
+  function updateDraft(updater: (prev: ClientAccount) => ClientAccount) {
+    setDraft((prev) => updater(prev))
+    setDirty(true)
+  }
 
   function updateSite(updater: (prev: SiteConfig) => SiteConfig) {
     setDraft((prev) => {
@@ -168,9 +168,7 @@ export function EditorView({
         biz.phone = extracted.phone
         count++
       }
-      if (extracted.whatsapp) {
-        biz.whatsapp = extracted.whatsapp
-      }
+      if (extracted.whatsapp) biz.whatsapp = extracted.whatsapp
       if (extracted.email) {
         biz.email = extracted.email
         count++
@@ -208,69 +206,37 @@ export function EditorView({
     })
 
     if (count > 0) {
-      toast.success(`Se extrajeron y rellenaron ${count} dato(s) automáticamente`)
+      toast.success(`Se extrajeron ${count} dato(s) automáticamente`)
       setSmartText('')
       setShowSmartPaste(false)
     } else {
-      toast.info('No detectamos teléfonos, enlaces o horarios reconocibles en ese texto')
-    }
-  }
-
-  async function handleBatchGalleryUpload(files: FileList) {
-    const list = Array.from(files)
-    if (list.length === 0) return
-    const toastId = toast.loading(`Optimizando ${list.length} imagen(es) a WebP...`)
-    try {
-      const results = await Promise.all(
-        list.map((f) =>
-          optimizeAndPrepareImage(
-            f,
-            `${draft.site.business.name} - platillo`,
-            {
-              maxWidthOrHeight: 1200,
-              cloudinaryCloudName: settings.cloudinaryCloudName,
-              cloudinaryUploadPreset: settings.cloudinaryUploadPreset,
-            },
-          ),
-        ),
-      )
-      updateSite((prev) => ({
-        ...prev,
-        gallery: {
-          ...prev.gallery,
-          images: [...prev.gallery.images, ...results.map((r) => r.asset)],
-        },
-      }))
-      toast.success(`${results.length} imagen(es) optimizada(s) y agregada(s)`, {
-        id: toastId,
-      })
-    } catch {
-      toast.error('Error al procesar algunas imágenes', { id: toastId })
+      toast.info('No detectamos teléfonos, enlaces o horarios en ese texto')
     }
   }
 
   function handleOpenPreviewTab() {
     const blob = new Blob([generated.html], { type: 'text/html;charset=utf-8' })
     const url = URL.createObjectURL(blob)
-    window.open(url, '_blank', 'noopener,noreferrer')
-  }
-
-  async function handleCopyHtml() {
-    await navigator.clipboard.writeText(generated.html)
-    toast.success(`HTML minificado copiado (${sizeKb} KB)`)
+    const win = window.open(url, '_blank')
+    if (!win) {
+      const a = document.createElement('a')
+      a.href = url
+      a.target = '_blank'
+      a.click()
+    }
   }
 
   const s = draft.site
 
   return (
-    <div className="flex h-[calc(100vh-56px)] flex-col bg-slate-100">
-      {/* Barra Superior Fija (Sin elementos flotantes encima de la vista previa) */}
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 py-2 shadow-2xs">
+    <div className="flex min-h-[calc(100vh-56px)] lg:h-[calc(100vh-56px)] flex-col bg-slate-100 dark:bg-[#090c12]">
+      {/* Barra Superior */}
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Cuentas</span>
@@ -280,7 +246,7 @@ export function EditorView({
             value={draft.id}
             onChange={(e) => onSelectClient(e.target.value)}
             aria-label="Cambiar cuenta cliente"
-            className="max-w-[200px] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-900"
+            className="max-w-[190px] truncate rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-900 dark:text-white"
           >
             {allClients.map((c) => (
               <option key={c.id} value={c.id}>
@@ -294,7 +260,7 @@ export function EditorView({
               type="button"
               disabled={history.length === 0}
               onClick={handleUndo}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"
               title="Deshacer"
             >
               <Undo2 className="h-4 w-4" />
@@ -303,7 +269,7 @@ export function EditorView({
               type="button"
               disabled={future.length === 0}
               onClick={handleRedo}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-30"
               title="Rehacer"
             >
               <Redo2 className="h-4 w-4" />
@@ -311,8 +277,8 @@ export function EditorView({
           </div>
         </div>
 
-        {/* Selector Viewport */}
-        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-0.5">
+        {/* Viewport */}
+        <div className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 p-0.5">
           {[
             { id: 'desktop' as const, icon: Monitor, label: 'Desktop' },
             { id: 'tablet' as const, icon: Tablet, label: 'Tablet' },
@@ -327,8 +293,8 @@ export function EditorView({
                 onClick={() => setViewport(v.id)}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   active
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -338,17 +304,17 @@ export function EditorView({
           })}
         </div>
 
-        {/* Acciones Guardar & Exportar */}
+        {/* Acciones */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setActiveTab('seo')}
+            onClick={() => setActiveTab('publish')}
             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold ${
               audit.score >= 90
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-amber-50 text-amber-700'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
             }`}
-            title="Ver auditoría de optimización y SEO"
+            title="Ver auditoría SEO"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>SEO {audit.score}</span>
@@ -357,8 +323,8 @@ export function EditorView({
           <button
             type="button"
             onClick={handleOpenPreviewTab}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            title="Abrir sitio en pestaña nueva"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            title="Abrir vista previa en pestaña nueva"
           >
             <ExternalLink className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">Abrir</span>
@@ -368,19 +334,10 @@ export function EditorView({
             type="button"
             onClick={() => void persistSave(draft, false)}
             disabled={saving}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <Save className="h-3.5 w-3.5 text-slate-500" />
             <span>{saving ? 'Guardando...' : dirty ? 'Guardar*' : 'Guardado'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => void handleCopyHtml()}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-            title="Copiar código HTML minificado"
-          >
-            <Copy className="h-3.5 w-3.5" />
           </button>
 
           <button
@@ -389,7 +346,8 @@ export function EditorView({
               await downloadStandaloneHtml(s, draft.slug)
               toast.success(`Descargado ${draft.slug}.html (${sizeKb} KB)`)
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800 dark:hover:bg-slate-700"
+            title="Descargar HTML único"
           >
             <Download className="h-3.5 w-3.5" />
             <span>HTML</span>
@@ -398,29 +356,37 @@ export function EditorView({
           <button
             type="button"
             onClick={async () => {
-              const imgs = await downloadOptimizedZip(s, draft.slug)
-              toast.success(`ZIP exportado (HTML + sitemap + robots + ${imgs} assets WebP)`)
+              const imgs = await downloadOptimizedZip(s, draft.slug, draft.domain)
+              toast.success(`ZIP listo para GitHub Pages (${imgs} assets)`)
             }}
-            className="inline-flex items-center gap-1 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800"
+            title="Descargar ZIP separado para GitHub Pages"
           >
-            <FileArchive className="h-3.5 w-3.5" />
+            <FileArchive className="h-3.5 w-3.5 text-orange-600" />
             <span>ZIP</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('publish')}
+            className="inline-flex items-center gap-1 rounded-lg bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500"
+          >
+            <Rocket className="h-3.5 w-3.5" />
+            <span>Publicar</span>
           </button>
         </div>
       </header>
 
-      {/* Split Workspace */}
-      <div className="flex flex-1 overflow-hidden flex-col lg:flex-row">
-        {/* Sidebar Izquierdo */}
-        <aside className="flex w-full shrink-0 flex-col border-r border-slate-200 bg-slate-50 lg:w-[430px] xl:w-[460px]">
-          {/* Tabs del Sidebar */}
-          <nav className="grid grid-cols-5 border-b border-slate-200 bg-white p-1.5 gap-1">
+      {/* Workspace Split */}
+      <div className="flex flex-1 flex-col lg:flex-row lg:overflow-hidden">
+        {/* Sidebar Simplificado de 4 Tabs */}
+        <aside className="flex w-full shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#0d111a] max-h-[55vh] lg:max-h-none lg:h-full lg:w-[430px] xl:w-[465px]">
+          <nav className="grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111622] p-1.5 gap-1">
             {[
               { id: 'design' as const, icon: Palette, label: 'Diseño' },
-              { id: 'sections' as const, icon: Layers, label: 'Secciones' },
               { id: 'business' as const, icon: Store, label: 'Negocio' },
-              { id: 'content' as const, icon: Code2, label: 'Contenido' },
-              { id: 'seo' as const, icon: Globe, label: 'SEO' },
+              { id: 'sections' as const, icon: Layers, label: 'Contenido' },
+              { id: 'publish' as const, icon: Rocket, label: 'Publicar' },
             ].map((t) => {
               const Icon = t.icon
               const active = activeTab === t.id
@@ -431,8 +397,8 @@ export function EditorView({
                   onClick={() => setActiveTab(t.id)}
                   className={`flex flex-col items-center gap-1 rounded-xl py-2 text-[11px] font-bold transition ${
                     active
-                      ? 'bg-orange-50 text-orange-700'
-                      : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                      ? 'bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300'
+                      : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Icon className="h-4 w-4" />
@@ -442,50 +408,52 @@ export function EditorView({
             })}
           </nav>
 
-          {/* Contenido del Tab Activo */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-5">
+          <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {activeTab === 'design' && (
               <>
-                {/* Selector de Plantilla */}
-                <section className="space-y-2.5">
-                  <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                    Plantilla Web (Cambio Instantáneo)
+                {/* Plantillas */}
+                <section className="space-y-2">
+                  <h2 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    1. Plantilla Base (5 Estilos)
                   </h2>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {TEMPLATE_DEFINITIONS.map((tpl) => {
                       const active = s.templateId === tpl.id
                       return (
                         <button
                           key={tpl.id}
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            const layoutDefaults = getTemplateLayoutDefaults(tpl.id)
                             updateSite((prev) => ({
                               ...prev,
                               templateId: tpl.id as TemplateId,
+                              theme: {
+                                ...prev.theme,
+                                ...layoutDefaults,
+                              },
                             }))
-                          }
-                          className={`relative rounded-xl border p-3 text-left transition ${
+                          }}
+                          className={`relative rounded-xl border p-2.5 text-left transition ${
                             active
-                              ? 'border-orange-500 bg-white ring-2 ring-orange-100'
-                              : 'border-slate-200 bg-white hover:border-slate-300'
+                              ? 'border-orange-500 bg-white dark:bg-slate-900 ring-2 ring-orange-500/20'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 hover:border-slate-300 dark:hover:border-slate-700'
                           }`}
                         >
                           <div
-                            className="mb-2 h-10 w-full rounded-lg border border-black/10 p-1.5 flex items-center justify-between"
+                            className="mb-1.5 h-8 w-full rounded-lg border border-black/10 p-1.5 flex items-center justify-between"
                             style={{ background: tpl.previewBg }}
                           >
                             <span
-                              className="h-2.5 w-10 rounded-full"
+                              className="h-2 w-8 rounded-full"
                               style={{ background: tpl.previewAccent }}
                             />
-                            {active && (
-                              <Check className="h-3.5 w-3.5 text-orange-600" />
-                            )}
+                            {active && <Check className="h-3.5 w-3.5 text-orange-600" />}
                           </div>
-                          <div className="text-xs font-bold text-slate-900">
+                          <div className="text-xs font-bold text-slate-900 dark:text-white">
                             {tpl.name}
                           </div>
-                          <div className="mt-0.5 text-[11px] text-slate-500 leading-snug">
+                          <div className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1">
                             {tpl.tagline}
                           </div>
                         </button>
@@ -494,39 +462,186 @@ export function EditorView({
                   </div>
                 </section>
 
-                {/* Idioma */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
-                  <label className="block text-xs font-bold text-slate-800">
-                    Idioma del Sitio Generado
-                  </label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { id: 'es' as const, label: 'Solo Español' },
-                      { id: 'en' as const, label: 'Solo Inglés' },
-                      { id: 'bilingual' as const, label: 'Bilingüe ES|EN' },
-                    ].map((lang) => (
+                {/* Modo del Sitio + Idioma */}
+                <section className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
+                    <span className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      Modo de la Web
+                    </span>
+                    <div className="grid grid-cols-2 gap-1">
                       <button
-                        key={lang.id}
                         type="button"
                         onClick={() =>
-                          updateSite((prev) => ({ ...prev, siteLanguage: lang.id }))
+                          updateSite((prev) => ({
+                            ...prev,
+                            theme: { ...prev.theme, siteColorMode: 'light' },
+                          }))
                         }
-                        className={`rounded-lg border py-2 text-xs font-semibold ${
-                          s.siteLanguage === lang.id
-                            ? 'border-orange-500 bg-orange-50 text-orange-800'
-                            : 'border-slate-200 text-slate-600'
+                        className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-bold ${
+                          s.theme.siteColorMode === 'light'
+                            ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300'
+                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                         }`}
                       >
-                        {lang.label}
+                        <Sun className="h-3.5 w-3.5" /> Claro
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateSite((prev) => ({
+                            ...prev,
+                            theme: { ...prev.theme, siteColorMode: 'dark' },
+                          }))
+                        }
+                        className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-bold ${
+                          s.theme.siteColorMode === 'dark'
+                            ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300'
+                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        <Moon className="h-3.5 w-3.5" /> Noche
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2">
+                    <span className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                      Idioma del Sitio
+                    </span>
+                    <div className="grid grid-cols-3 gap-1">
+                      {[
+                        { id: 'es' as const, label: 'ES' },
+                        { id: 'en' as const, label: 'EN' },
+                        { id: 'bilingual' as const, label: 'ES|EN' },
+                      ].map((lang) => (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() =>
+                            updateSite((prev) => ({ ...prev, siteLanguage: lang.id }))
+                          }
+                          className={`rounded-lg border py-1.5 text-[11px] font-bold ${
+                            s.siteLanguage === lang.id
+                              ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          {lang.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </section>
 
-                {/* Paletas de Color */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                  <h2 className="text-xs font-bold text-slate-800">
-                    Paleta de Colores (1 Clic o Personalizada)
+                {/* Personalización Avanzada de Layout */}
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                    Personalización de Estructura y Estilo
+                  </h2>
+
+                  {(
+                    [
+                      {
+                        label: 'Estilo de Portada (Hero)',
+                        key: 'heroLayout',
+                        options: [
+                          { id: 'centered', label: 'Centrado' },
+                          { id: 'split', label: 'Dividido' },
+                          { id: 'compact', label: 'Compacto' },
+                        ],
+                      },
+                      {
+                        label: 'Barra de Navegación',
+                        key: 'navbarStyle',
+                        options: [
+                          { id: 'glass', label: 'Cristal' },
+                          { id: 'solid', label: 'Sólida' },
+                          { id: 'transparent', label: 'Translúcida' },
+                        ],
+                      },
+                      {
+                        label: 'Espaciado entre Secciones',
+                        key: 'spacingScale',
+                        options: [
+                          { id: 'compact', label: 'Compacto' },
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'airy', label: 'Amplio' },
+                        ],
+                      },
+                      {
+                        label: 'Estilo de Tarjetas',
+                        key: 'cardStyle',
+                        options: [
+                          { id: 'bordered', label: 'Borde' },
+                          { id: 'shadow', label: 'Sombra' },
+                          { id: 'elevated', label: 'Elevado' },
+                        ],
+                      },
+                      {
+                        label: 'Botones CTA',
+                        key: 'buttonStyle',
+                        options: [
+                          { id: 'solid', label: 'Sólido' },
+                          { id: 'outline', label: 'Contorno' },
+                          { id: 'gradient', label: 'Degradado' },
+                        ],
+                      },
+                      {
+                        label: 'Tamaño de Títulos',
+                        key: 'headingScale',
+                        options: [
+                          { id: 'normal', label: 'Normal' },
+                          { id: 'large', label: 'Grande' },
+                          { id: 'impact', label: 'Impacto' },
+                        ],
+                      },
+                    ] as const
+                  ).map((group) => (
+                    <div key={group.key}>
+                      <span className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        {group.label}
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {group.options.map((opt) => {
+                          const active = s.theme[group.key] === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() =>
+                                updateSite((prev) => ({
+                                  ...prev,
+                                  theme: {
+                                    ...prev.theme,
+                                    [group.key]: opt.id as
+                                      | HeroLayout
+                                      | NavbarStyle
+                                      | SpacingScale
+                                      | CardStyle
+                                      | ButtonStyle
+                                      | HeadingScale,
+                                  },
+                                }))
+                              }
+                              className={`rounded-lg border py-1.5 text-[11px] font-semibold ${
+                                active
+                                  ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300'
+                                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </section>
+
+                {/* Colores */}
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                    Paleta de Colores
                   </h2>
                   <div className="grid grid-cols-2 gap-2">
                     {COLOR_PALETTES.map((pal) => {
@@ -546,13 +661,15 @@ export function EditorView({
                                 backgroundColor: pal.backgroundColor,
                                 surfaceColor: pal.surfaceColor,
                                 textColor: pal.textColor,
+                                siteColorMode:
+                                  pal.id === 'noir-dorado' ? 'dark' : 'light',
                               },
                             }))
                           }
                           className={`flex items-center gap-2 rounded-xl border p-2 text-left text-xs ${
                             active
-                              ? 'border-orange-500 bg-orange-50 font-semibold'
-                              : 'border-slate-200 hover:border-slate-300'
+                              ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/40 font-semibold text-slate-900 dark:text-white'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
                           }`}
                         >
                           <div className="flex -space-x-1 shrink-0">
@@ -575,7 +692,7 @@ export function EditorView({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     {[
                       { key: 'primaryColor' as const, label: 'Primario' },
                       { key: 'secondaryColor' as const, label: 'Secundario' },
@@ -585,7 +702,7 @@ export function EditorView({
                     ].map((c) => (
                       <label
                         key={c.key}
-                        className="flex items-center gap-2 rounded-lg border border-slate-200 p-1.5 text-[11px] font-medium text-slate-700"
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 p-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-300"
                       >
                         <input
                           type="color"
@@ -609,10 +726,10 @@ export function EditorView({
                 </section>
 
                 {/* Tipografía y Bordes */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-800">
-                      Tipografía (Google Fonts Optimizadas)
+                    <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Tipografía Editorial (Google Fonts)
                     </label>
                     <select
                       value={s.theme.fontPairId}
@@ -622,7 +739,7 @@ export function EditorView({
                           theme: { ...prev.theme, fontPairId: e.target.value },
                         }))
                       }
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium"
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
                     >
                       {FONT_PAIRS.map((fp) => (
                         <option key={fp.id} value={fp.id}>
@@ -633,14 +750,14 @@ export function EditorView({
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-xs font-bold text-slate-800">
-                      Estilo de Botones y Tarjetas
+                    <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Redondez de Esquinas
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
-                        { id: 'sharp' as const, label: 'Recto' },
-                        { id: 'rounded' as const, label: 'Suave' },
-                        { id: 'pill' as const, label: 'Redondo' },
+                        { id: 'sharp' as const, label: 'Recto (6px)' },
+                        { id: 'rounded' as const, label: 'Suave (14px)' },
+                        { id: 'pill' as const, label: 'Píldora (24px)' },
                       ].map((r) => (
                         <button
                           key={r.id}
@@ -651,10 +768,10 @@ export function EditorView({
                               theme: { ...prev.theme, borderRadius: r.id },
                             }))
                           }
-                          className={`rounded-lg border py-1.5 text-xs font-semibold ${
+                          className={`rounded-lg border py-1.5 text-[11px] font-semibold ${
                             s.theme.borderRadius === r.id
-                              ? 'border-orange-500 bg-orange-50 text-orange-800'
-                              : 'border-slate-200 text-slate-600'
+                              ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                           }`}
                         >
                           {r.label}
@@ -666,48 +783,38 @@ export function EditorView({
               </>
             )}
 
-            {activeTab === 'sections' && (
-              <SectionSorter
-                sections={s.sectionsOrder}
-                onChange={(next) =>
-                  updateSite((prev) => ({ ...prev, sectionsOrder: next }))
-                }
-              />
-            )}
-
             {activeTab === 'business' && (
               <div className="space-y-4">
-                {/* Pegado Inteligente */}
-                <div className="rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 space-y-2">
+                <div className="rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/70 dark:bg-orange-950/25 p-3.5 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-900">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-orange-900 dark:text-orange-300">
                       <Wand2 className="h-4 w-4 text-orange-600" />
                       Pegado Inteligente (Ahorra Tiempo)
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowSmartPaste((v) => !v)}
-                      className="text-xs font-bold text-orange-700 underline"
+                      className="text-xs font-bold text-orange-700 dark:text-orange-400 underline"
                     >
                       {showSmartPaste ? 'Ocultar' : 'Abrir'}
                     </button>
                   </div>
                   {showSmartPaste && (
                     <div className="space-y-2 pt-1">
-                      <p className="text-[11px] text-orange-800">
-                        Pega aquí texto de Google Maps, WhatsApp o Instagram (teléfono, dirección, horarios y links) y lo acomodaremos en sus campos automáticamente.
+                      <p className="text-[11px] text-orange-800 dark:text-orange-300/90">
+                        Pega texto de Google Maps, WhatsApp o Instagram y rellenaremos teléfono, dirección, horarios y redes automáticamente.
                       </p>
                       <textarea
                         rows={4}
                         value={smartText}
                         onChange={(e) => setSmartText(e.target.value)}
                         placeholder="Ej. 841 Main St, El Centro, CA&#10;(760) 555-0142&#10;Lun - Dom: 10:00 AM - 10:00 PM&#10;https://instagram.com/mirestaurante"
-                        className="w-full rounded-lg border border-orange-200 bg-white p-2 text-xs focus:outline-none"
+                        className="w-full rounded-lg border border-orange-200 dark:border-orange-800 bg-white dark:bg-slate-950 p-2 text-xs text-slate-900 dark:text-white focus:outline-none"
                       />
                       <button
                         type="button"
                         onClick={handleApplySmartPaste}
-                        className="w-full rounded-lg bg-orange-600 py-2 text-xs font-bold text-white hover:bg-orange-700"
+                        className="w-full rounded-lg bg-orange-600 py-2 text-xs font-bold text-white hover:bg-orange-500"
                       >
                         Extraer y Rellenar Datos
                       </button>
@@ -715,14 +822,13 @@ export function EditorView({
                   )}
                 </div>
 
-                {/* Fuente Única de Verdad */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                  <h2 className="text-xs font-bold text-slate-900">
-                    Datos Únicos del Negocio (Sincronizados en toda la Web)
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <h2 className="text-xs font-bold text-slate-900 dark:text-white">
+                    Datos Únicos del Negocio
                   </h2>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Nombre del Restaurante
                       </label>
                       <input
@@ -734,11 +840,11 @@ export function EditorView({
                             business: { ...prev.business, name: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Eslogan Corto
                       </label>
                       <input
@@ -750,11 +856,11 @@ export function EditorView({
                             business: { ...prev.business, tagline: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Tipo de Cocina
                       </label>
                       <input
@@ -766,11 +872,11 @@ export function EditorView({
                             business: { ...prev.business, cuisine: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Teléfono
                       </label>
                       <input
@@ -782,11 +888,11 @@ export function EditorView({
                             business: { ...prev.business, phone: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         WhatsApp (código país + número)
                       </label>
                       <input
@@ -799,11 +905,11 @@ export function EditorView({
                           }))
                         }
                         placeholder="17605550142"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Email
                       </label>
                       <input
@@ -815,12 +921,12 @@ export function EditorView({
                             business: { ...prev.business, email: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                        Dirección (Calle y Número)
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        Dirección
                       </label>
                       <input
                         type="text"
@@ -831,11 +937,11 @@ export function EditorView({
                             business: { ...prev.business, address: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Ciudad / Estado / CP
                       </label>
                       <input
@@ -847,11 +953,11 @@ export function EditorView({
                             business: { ...prev.business, cityStateZip: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         URL Google Maps
                       </label>
                       <input
@@ -863,15 +969,15 @@ export function EditorView({
                             business: { ...prev.business, mapsUrl: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                      <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                         Horarios (una línea por grupo de días)
                       </label>
                       <textarea
-                        rows={3}
+                        rows={2}
                         value={s.business.openingHours}
                         onChange={(e) =>
                           updateSite((prev) => ({
@@ -879,7 +985,7 @@ export function EditorView({
                             business: { ...prev.business, openingHours: e.target.value },
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                   </div>
@@ -897,11 +1003,11 @@ export function EditorView({
                   />
                 </section>
 
-                {/* Pedidos Online Flexible (Directo o CUID/RUID) */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+                {/* Pedidos Online Flexible */}
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
                   <div className="flex items-center gap-1.5">
                     <Link2 className="h-4 w-4 text-orange-600" />
-                    <h2 className="text-xs font-bold text-slate-900">
+                    <h2 className="text-xs font-bold text-slate-900 dark:text-white">
                       Pedidos Online (Enlace Directo o CUID/RUID)
                     </h2>
                   </div>
@@ -926,8 +1032,8 @@ export function EditorView({
                         }
                         className={`rounded-lg border py-1.5 text-[11px] font-bold ${
                           s.ordering.mode === mode.id
-                            ? 'border-orange-500 bg-orange-50 text-orange-800'
-                            : 'border-slate-200 text-slate-600'
+                            ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300'
+                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {mode.label}
@@ -946,10 +1052,10 @@ export function EditorView({
                             ordering: { ...prev.ordering, directUrl: e.target.value },
                           }))
                         }
-                        placeholder="https://order.toasttab.com/... o link directo de Menutech"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        placeholder="https://order.toasttab.com/... o link directo"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
-                      <label className="inline-flex items-center gap-2 text-[11px] text-slate-600">
+                      <label className="inline-flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-400">
                         <input
                           type="checkbox"
                           checked={s.ordering.openInNewTab}
@@ -981,7 +1087,7 @@ export function EditorView({
                           }))
                         }
                         placeholder="CUID (obligatorio)"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                       <input
                         type="text"
@@ -993,7 +1099,7 @@ export function EditorView({
                           }))
                         }
                         placeholder="RUID (opcional)"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                   )}
@@ -1013,7 +1119,7 @@ export function EditorView({
                           }))
                         }
                         placeholder="Texto botón (ES)"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                       <input
                         type="text"
@@ -1028,16 +1134,15 @@ export function EditorView({
                           }))
                         }
                         placeholder="Button text (EN)"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                        className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                       />
                     </div>
                   )}
 
-                  {/* Links Extra (UberEats, DoorDash, WhatsApp) */}
-                  <div className="border-t border-slate-100 pt-2.5 space-y-2">
+                  <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-600">
-                        Botones Extra (UberEats, DoorDash, WhatsApp...)
+                      <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                        Botones Extra (UberEats, DoorDash, WhatsApp)
                       </span>
                       <button
                         type="button"
@@ -1073,8 +1178,7 @@ export function EditorView({
                               }
                             })
                           }
-                          placeholder="Etiqueta"
-                          className="w-28 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          className="w-28 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-slate-900 dark:text-white"
                         />
                         <input
                           type="url"
@@ -1090,7 +1194,7 @@ export function EditorView({
                             })
                           }
                           placeholder="https://..."
-                          className="flex-1 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-slate-900 dark:text-white"
                         />
                         <button
                           type="button"
@@ -1115,8 +1219,8 @@ export function EditorView({
                 </section>
 
                 {/* Reservas */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-                  <h2 className="text-xs font-bold text-slate-900">
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+                  <h2 className="text-xs font-bold text-slate-900 dark:text-white">
                     Reservaciones de Mesa
                   </h2>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1139,8 +1243,8 @@ export function EditorView({
                         }
                         className={`rounded-lg border py-1.5 text-[11px] font-bold ${
                           s.reservations.mode === mode.id
-                            ? 'border-orange-500 bg-orange-50 text-orange-800'
-                            : 'border-slate-200 text-slate-600'
+                            ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300'
+                            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                         }`}
                       >
                         {mode.label}
@@ -1162,7 +1266,7 @@ export function EditorView({
                         }))
                       }
                       placeholder="https://opentable.com/... o WhatsApp"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                     />
                   )}
                   {s.reservations.mode === 'menutech_widget' && (
@@ -1176,14 +1280,14 @@ export function EditorView({
                         }))
                       }
                       placeholder="RUID de reservaciones"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                     />
                   )}
                 </section>
 
-                {/* WhatsApp Flotante & Redes */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                  <label className="flex items-center justify-between text-xs font-bold text-slate-800">
+                {/* WhatsApp y Redes */}
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <label className="flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200">
                     <span>Botón Flotante de WhatsApp</span>
                     <input
                       type="checkbox"
@@ -1214,13 +1318,13 @@ export function EditorView({
                         }))
                       }
                       placeholder="Mensaje predeterminado al abrir WhatsApp"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
                     />
                   )}
 
-                  <div className="border-t border-slate-100 pt-2.5 space-y-2">
+                  <div className="border-t border-slate-100 dark:border-slate-800 pt-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-800">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                         Redes Sociales
                       </span>
                       <button
@@ -1253,7 +1357,7 @@ export function EditorView({
                               return { ...prev, socials: next }
                             })
                           }
-                          className="rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-slate-900 dark:text-white"
                         >
                           <option value="instagram">Instagram</option>
                           <option value="facebook">Facebook</option>
@@ -1274,7 +1378,7 @@ export function EditorView({
                             })
                           }
                           placeholder="https://..."
-                          className="flex-1 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-2 py-1 text-xs text-slate-900 dark:text-white"
                         />
                         <button
                           type="button"
@@ -1295,836 +1399,33 @@ export function EditorView({
               </div>
             )}
 
-            {activeTab === 'content' && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap gap-1.5">
-                  {[
-                    { id: 'hero' as const, label: 'Portada' },
-                    { id: 'about' as const, label: 'Historia' },
-                    { id: 'menu' as const, label: 'Platos' },
-                    { id: 'promo' as const, label: 'Promos' },
-                    { id: 'gallery' as const, label: 'Galería' },
-                    { id: 'catering' as const, label: 'Catering' },
-                    { id: 'delivery' as const, label: 'Delivery' },
-                    { id: 'testimonials' as const, label: 'Reseñas' },
-                    { id: 'info' as const, label: 'Mapa/Info' },
-                  ].map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => setContentTab(pill.id)}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                        contentTab === pill.id
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-
-                {contentTab === 'hero' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <h3 className="text-xs font-bold text-slate-900">Portada (Hero)</h3>
-                    <input
-                      type="text"
-                      value={s.hero.eyebrow}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          hero: { ...prev.hero, eyebrow: e.target.value },
-                        }))
-                      }
-                      placeholder="Etiqueta superior (ej. Cocina Mexicana Auténtica)"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={s.hero.headline}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          hero: { ...prev.hero, headline: e.target.value },
-                        }))
-                      }
-                      placeholder="Título principal (H1)"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    <textarea
-                      rows={3}
-                      value={s.hero.subheadline}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          hero: { ...prev.hero, subheadline: e.target.value },
-                        }))
-                      }
-                      placeholder="Descripción corta..."
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <MediaField
-                      label="Imagen de Fondo del Hero"
-                      asset={s.hero.backgroundImage}
-                      settings={settings}
-                      maxWidthOrHeight={1600}
-                      onChange={(backgroundImage) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          hero: { ...prev.hero, backgroundImage },
-                        }))
-                      }
-                    />
-                    <div>
-                      <label className="mb-1 flex justify-between text-[11px] font-semibold text-slate-600">
-                        <span>Oscurecimiento del fondo (contraste del texto)</span>
-                        <span>{Math.round(s.theme.heroOverlayOpacity * 100)}%</span>
-                      </label>
-                      <input
-                        type="range"
-                        min={0.2}
-                        max={0.85}
-                        step={0.05}
-                        value={s.theme.heroOverlayOpacity}
-                        onChange={(e) =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            theme: {
-                              ...prev.theme,
-                              heroOverlayOpacity: Number(e.target.value),
-                            },
-                          }))
-                        }
-                        className="w-full accent-orange-600"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {contentTab === 'about' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <h3 className="text-xs font-bold text-slate-900">Nuestra Historia</h3>
-                    <input
-                      type="text"
-                      value={s.about.subtitle}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          about: { ...prev.about, subtitle: e.target.value },
-                        }))
-                      }
-                      placeholder="Subtítulo"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={s.about.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          about: { ...prev.about, title: e.target.value },
-                        }))
-                      }
-                      placeholder="Título"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    <textarea
-                      rows={4}
-                      value={s.about.paragraphs}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          about: { ...prev.about, paragraphs: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    {s.about.images.map((img, idx) => (
-                      <MediaField
-                        key={img.id}
-                        label={`Fotografía Historia #${idx + 1}`}
-                        asset={img}
-                        settings={settings}
-                        allowRemove={s.about.images.length > 1}
-                        onRemove={() =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            about: {
-                              ...prev.about,
-                              images: prev.about.images.filter((x) => x.id !== img.id),
-                            },
-                          }))
-                        }
-                        onChange={(nextImg) =>
-                          updateSite((prev) => {
-                            const imgs = [...prev.about.images]
-                            imgs[idx] = nextImg
-                            return { ...prev, about: { ...prev.about, images: imgs } }
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {contentTab === 'menu' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-slate-900">Platillos Estrella</h3>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            menuHighlights: {
-                              ...prev.menuHighlights,
-                              items: [
-                                ...prev.menuHighlights.items,
-                                {
-                                  id: createId('dish'),
-                                  name: 'Nuevo Platillo',
-                                  price: '$14.00',
-                                  description: 'Descripción corta del platillo.',
-                                  badge: 'Recomendado',
-                                },
-                              ],
-                            },
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Agregar Platillo
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={s.menuHighlights.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          menuHighlights: { ...prev.menuHighlights, title: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    {s.menuHighlights.items.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2"
-                      >
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={item.name}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const items = [...prev.menuHighlights.items]
-                                items[idx] = { ...items[idx], name: e.target.value }
-                                return {
-                                  ...prev,
-                                  menuHighlights: { ...prev.menuHighlights, items },
-                                }
-                              })
-                            }
-                            placeholder="Nombre"
-                            className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold"
-                          />
-                          <input
-                            type="text"
-                            value={item.price}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const items = [...prev.menuHighlights.items]
-                                items[idx] = { ...items[idx], price: e.target.value }
-                                return {
-                                  ...prev,
-                                  menuHighlights: { ...prev.menuHighlights, items },
-                                }
-                              })
-                            }
-                            placeholder="$0.00"
-                            className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateSite((prev) => ({
-                                ...prev,
-                                menuHighlights: {
-                                  ...prev.menuHighlights,
-                                  items: prev.menuHighlights.items.filter(
-                                    (x) => x.id !== item.id,
-                                  ),
-                                },
-                              }))
-                            }
-                            className="p-1 text-slate-400 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={item.description}
-                          onChange={(e) =>
-                            updateSite((prev) => {
-                              const items = [...prev.menuHighlights.items]
-                              items[idx] = { ...items[idx], description: e.target.value }
-                              return {
-                                ...prev,
-                                menuHighlights: { ...prev.menuHighlights, items },
-                              }
-                            })
-                          }
-                          placeholder="Descripción"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {contentTab === 'promo' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-slate-900">Promociones</h3>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            promo: {
-                              ...prev.promo,
-                              cards: [
-                                ...prev.promo.cards,
-                                {
-                                  id: createId('prm'),
-                                  badge: 'Especial',
-                                  title: 'Nueva Promoción',
-                                  subtitle: 'Válido toda la semana',
-                                },
-                              ],
-                            },
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Nueva Promo
-                      </button>
-                    </div>
-                    <input
-                      type="text"
-                      value={s.promo.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          promo: { ...prev.promo, title: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    {s.promo.cards.map((card, idx) => (
-                      <div
-                        key={card.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5"
-                      >
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={card.badge}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const cards = [...prev.promo.cards]
-                                cards[idx] = { ...cards[idx], badge: e.target.value }
-                                return { ...prev, promo: { ...prev.promo, cards } }
-                              })
-                            }
-                            placeholder="Etiqueta"
-                            className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
-                          />
-                          <input
-                            type="text"
-                            value={card.title}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const cards = [...prev.promo.cards]
-                                cards[idx] = { ...cards[idx], title: e.target.value }
-                                return { ...prev, promo: { ...prev.promo, cards } }
-                              })
-                            }
-                            placeholder="Título promo"
-                            className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateSite((prev) => ({
-                                ...prev,
-                                promo: {
-                                  ...prev.promo,
-                                  cards: prev.promo.cards.filter((x) => x.id !== card.id),
-                                },
-                              }))
-                            }
-                            className="p-1 text-slate-400 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <input
-                          type="text"
-                          value={card.subtitle}
-                          onChange={(e) =>
-                            updateSite((prev) => {
-                              const cards = [...prev.promo.cards]
-                              cards[idx] = { ...cards[idx], subtitle: e.target.value }
-                              return { ...prev, promo: { ...prev.promo, cards } }
-                            })
-                          }
-                          placeholder="Detalle"
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {contentTab === 'gallery' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-slate-900">
-                        Galería ({s.gallery.images.length} fotos)
-                      </h3>
-                      <button
-                        type="button"
-                        onClick={() => galleryBatchRef.current?.click()}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-slate-800"
-                      >
-                        <ImagePlus className="h-3.5 w-3.5" /> Subir Varias (Auto-WebP)
-                      </button>
-                      <input
-                        ref={galleryBatchRef}
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          if (e.target.files) void handleBatchGalleryUpload(e.target.files)
-                          e.target.value = ''
-                        }}
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={s.gallery.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          gallery: { ...prev.gallery, title: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    <div className="space-y-2.5">
-                      {s.gallery.images.map((img, idx) => (
-                        <MediaField
-                          key={img.id}
-                          label={`Foto Galería #${idx + 1}`}
-                          asset={img}
-                          settings={settings}
-                          allowRemove
-                          onRemove={() =>
-                            updateSite((prev) => ({
-                              ...prev,
-                              gallery: {
-                                ...prev.gallery,
-                                images: prev.gallery.images.filter((x) => x.id !== img.id),
-                              },
-                            }))
-                          }
-                          onChange={(nextImg) =>
-                            updateSite((prev) => {
-                              const imgs = [...prev.gallery.images]
-                              imgs[idx] = nextImg
-                              return { ...prev, gallery: { ...prev.gallery, images: imgs } }
-                            })
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {contentTab === 'catering' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <h3 className="text-xs font-bold text-slate-900">Catering</h3>
-                    <input
-                      type="text"
-                      value={s.catering.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          catering: { ...prev.catering, title: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    <textarea
-                      rows={4}
-                      value={s.catering.paragraphs}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          catering: { ...prev.catering, paragraphs: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <input
-                      type="text"
-                      value={s.catering.ctaLabel}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          catering: { ...prev.catering, ctaLabel: e.target.value },
-                        }))
-                      }
-                      placeholder="Texto botón cotización"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <MediaField
-                      label="Imagen Catering"
-                      asset={s.catering.image}
-                      settings={settings}
-                      onChange={(image) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          catering: { ...prev.catering, image },
-                        }))
-                      }
-                    />
-                  </div>
-                )}
-
-                {contentTab === 'delivery' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <h3 className="text-xs font-bold text-slate-900">Delivery / Pick-up</h3>
-                    <input
-                      type="text"
-                      value={s.delivery.title}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          delivery: { ...prev.delivery, title: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold"
-                    />
-                    <textarea
-                      rows={4}
-                      value={s.delivery.paragraphs}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          delivery: { ...prev.delivery, paragraphs: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <MediaField
-                      label="Imagen Delivery"
-                      asset={s.delivery.image}
-                      settings={settings}
-                      onChange={(image) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          delivery: { ...prev.delivery, image },
-                        }))
-                      }
-                    />
-                  </div>
-                )}
-
-                {contentTab === 'testimonials' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-xs font-bold text-slate-900">Reseñas</h3>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            testimonials: {
-                              ...prev.testimonials,
-                              items: [
-                                ...prev.testimonials.items,
-                                {
-                                  id: createId('rev'),
-                                  author: 'Cliente Feliz',
-                                  rating: 5,
-                                  quote: 'Excelente servicio y comida deliciosa.',
-                                  source: 'Google Reviews',
-                                },
-                              ],
-                            },
-                          }))
-                        }
-                        className="inline-flex items-center gap-1 rounded-lg bg-orange-50 px-2.5 py-1 text-[11px] font-bold text-orange-700"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Añadir Reseña
-                      </button>
-                    </div>
-                    {s.testimonials.items.map((rev, idx) => (
-                      <div
-                        key={rev.id}
-                        className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-1.5"
-                      >
-                        <div className="flex gap-1.5">
-                          <input
-                            type="text"
-                            value={rev.author}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const items = [...prev.testimonials.items]
-                                items[idx] = { ...items[idx], author: e.target.value }
-                                return {
-                                  ...prev,
-                                  testimonials: { ...prev.testimonials, items },
-                                }
-                              })
-                            }
-                            className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
-                          />
-                          <input
-                            type="text"
-                            value={rev.source}
-                            onChange={(e) =>
-                              updateSite((prev) => {
-                                const items = [...prev.testimonials.items]
-                                items[idx] = { ...items[idx], source: e.target.value }
-                                return {
-                                  ...prev,
-                                  testimonials: { ...prev.testimonials, items },
-                                }
-                              })
-                            }
-                            className="w-28 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateSite((prev) => ({
-                                ...prev,
-                                testimonials: {
-                                  ...prev.testimonials,
-                                  items: prev.testimonials.items.filter(
-                                    (x) => x.id !== rev.id,
-                                  ),
-                                },
-                              }))
-                            }
-                            className="p-1 text-slate-400 hover:text-red-600"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                        <textarea
-                          rows={2}
-                          value={rev.quote}
-                          onChange={(e) =>
-                            updateSite((prev) => {
-                              const items = [...prev.testimonials.items]
-                              items[idx] = { ...items[idx], quote: e.target.value }
-                              return {
-                                ...prev,
-                                testimonials: { ...prev.testimonials, items },
-                              }
-                            })
-                          }
-                          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {contentTab === 'info' && (
-                  <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                    <h3 className="text-xs font-bold text-slate-900">
-                      Sección de Ubicación y Mapa
-                    </h3>
-                    <input
-                      type="text"
-                      value={s.info.extraNote}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          info: { ...prev.info, extraNote: e.target.value },
-                        }))
-                      }
-                      placeholder="Nota extra (ej. Estacionamiento gratuito)"
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                      <input
-                        type="checkbox"
-                        checked={s.info.showMapEmbed}
-                        onChange={(e) =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            info: { ...prev.info, showMapEmbed: e.target.checked },
-                          }))
-                        }
-                        className="accent-orange-600"
-                      />
-                      Incrustar Google Maps (iframe lazy-loaded)
-                    </label>
-                    {s.info.showMapEmbed && (
-                      <input
-                        type="url"
-                        value={s.info.mapEmbedUrl}
-                        onChange={(e) =>
-                          updateSite((prev) => ({
-                            ...prev,
-                            info: { ...prev.info, mapEmbedUrl: e.target.value },
-                          }))
-                        }
-                        placeholder="URL de Embed (https://www.google.com/maps/embed?pb=...)"
-                        className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
+            {activeTab === 'sections' && (
+              <SectionContentAccordion
+                site={s}
+                settings={settings}
+                onUpdateSite={updateSite}
+              />
             )}
 
-            {activeTab === 'seo' && (
-              <div className="space-y-4">
-                {/* Auditoría en tiempo real */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-bold text-slate-900">
-                      Auditoría de Optimización y SEO
-                    </h2>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
-                        audit.score >= 90
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {audit.score} / 100
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    Peso estimado del HTML generado: <strong>{sizeKb} KB</strong> ·{' '}
-                    {generated.usesMenutechWidget
-                      ? 'Con script de widget Menutech'
-                      : 'Cero scripts de terceros (máxima velocidad)'}
-                  </p>
-                  <div className="space-y-1.5 pt-1">
-                    {audit.issues.map((issue) => (
-                      <button
-                        key={issue.id}
-                        type="button"
-                        onClick={() => setActiveTab(issue.targetTab)}
-                        className="flex w-full items-start gap-2 rounded-lg border border-slate-100 bg-slate-50 p-2 text-left text-[11px] hover:bg-slate-100"
-                      >
-                        {issue.severity === 'pass' ? (
-                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600 mt-0.5" />
-                        ) : (
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600 mt-0.5" />
-                        )}
-                        <div>
-                          <span className="font-bold text-slate-700">
-                            [{issue.category}]
-                          </span>{' '}
-                          <span className="text-slate-600">{issue.message}</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-
-                {/* Campos SEO */}
-                <section className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11px] font-semibold text-slate-700">
-                      <span>Título SEO (&lt;title&gt;)</span>
-                      <span>{s.seo.metaTitle.length}/60</span>
-                    </div>
-                    <input
-                      type="text"
-                      value={s.seo.metaTitle}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          seo: { ...prev.seo, metaTitle: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11px] font-semibold text-slate-700">
-                      <span>Meta Descripción</span>
-                      <span>{s.seo.metaDescription.length}/160</span>
-                    </div>
-                    <textarea
-                      rows={3}
-                      value={s.seo.metaDescription}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          seo: { ...prev.seo, metaDescription: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-slate-700">
-                      URL Canónica / Dominio Final
-                    </label>
-                    <input
-                      type="url"
-                      value={s.seo.canonicalUrl}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          seo: { ...prev.seo, canonicalUrl: e.target.value },
-                        }))
-                      }
-                      className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs"
-                    />
-                  </div>
-
-                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={s.seo.enableSchemaJsonLd}
-                      onChange={(e) =>
-                        updateSite((prev) => ({
-                          ...prev,
-                          seo: { ...prev.seo, enableSchemaJsonLd: e.target.checked },
-                        }))
-                      }
-                      className="accent-orange-600"
-                    />
-                    Incluir datos estructurados Schema.org Restaurant (JSON-LD)
-                  </label>
-                </section>
-              </div>
+            {activeTab === 'publish' && (
+              <PublishAndCodePanel
+                draft={draft}
+                settings={settings}
+                audit={audit}
+                singleHtmlBytes={generated.minifiedBytes}
+                onUpdateDraft={updateDraft}
+                onUpdateSite={updateSite}
+                onSaveSettings={onSaveSettings}
+                onJumpTab={(t) => setActiveTab(t)}
+              />
             )}
           </div>
         </aside>
 
-        {/* Panel Derecho: Vista Previa en Vivo (Aislada en iframe srcDoc) */}
-        <main className="flex flex-1 flex-col items-center justify-center overflow-hidden bg-slate-200/75 p-3 sm:p-5">
+        {/* Vista Previa en Vivo */}
+        <main className="flex flex-1 min-h-[620px] lg:min-h-0 flex-col items-center justify-center overflow-hidden bg-slate-200/80 dark:bg-[#07090e] p-3 sm:p-5">
           <div
-            className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl transition-all duration-300"
+            className="flex h-full min-h-[580px] lg:min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-300 dark:border-slate-800 bg-white shadow-2xl transition-all duration-300"
             style={{
               width:
                 viewport === 'mobile'
@@ -2135,16 +1436,16 @@ export function EditorView({
               maxWidth: '100%',
             }}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-3.5 py-2 text-[11px] text-slate-500">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 px-3.5 py-2 text-[11px] text-slate-500 dark:text-slate-400">
               <div className="flex shrink-0 items-center gap-1.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
                 <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
                 <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </div>
-              <span className="min-w-0 flex-1 truncate text-center font-mono text-[11px] text-slate-600">
+              <span className="min-w-0 flex-1 truncate text-center font-mono text-[11px] text-slate-600 dark:text-slate-300">
                 {draft.domain} ({viewport})
               </span>
-              <span className="shrink-0 whitespace-nowrap font-semibold text-slate-600">
+              <span className="shrink-0 whitespace-nowrap font-semibold text-slate-600 dark:text-slate-300">
                 {sizeKb} KB
               </span>
             </div>

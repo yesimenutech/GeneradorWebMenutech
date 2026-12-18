@@ -25,6 +25,17 @@ export interface GeneratedSiteOutput {
   manifestJson: string
 }
 
+export interface ProjectBundleFiles {
+  indexHtml: string
+  stylesCss: string
+  mainJs: string
+  cname: string
+  sitemapXml: string
+  robotsTxt: string
+  manifestJson: string
+  assets: Array<{ path: string; base64: string }>
+}
+
 function minifyCss(css: string): string {
   return css
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -45,7 +56,7 @@ function renderParagraphs(text: string): string {
 
 function renderHeroSection(site: SiteConfig): string {
   const { hero, business, ordering } = site
-  const isSplit = site.templateId === 'vibrant-street' || site.templateId === 'dark-luxe'
+  const isSplit = site.theme.heroLayout === 'split'
   const orderBtn = renderOrderCta(site, 'btn btn-primary')
   const reserveBtn = renderReservationCta(site, 'btn btn-secondary')
   const extraLinksHtml =
@@ -61,14 +72,22 @@ function renderHeroSection(site: SiteConfig): string {
 
   const metaBits: string[] = []
   if (hero.showAddress && business.address.trim()) {
-    metaBits.push(`<span>${renderUiIcon('pin')}<span>${escHtml(business.address)}${business.cityStateZip ? `, ${escHtml(business.cityStateZip)}` : ''}</span></span>`)
+    metaBits.push(
+      `<span>${renderUiIcon('pin')}<span>${escHtml(business.address)}${business.cityStateZip ? `, ${escHtml(business.cityStateZip)}` : ''}</span></span>`,
+    )
   }
   if (hero.showHoursBadge && business.openingHours.trim()) {
     const firstHourLine = business.openingHours.split(/\r?\n/).find(Boolean) || ''
-    if (firstHourLine) metaBits.push(`<span>${renderUiIcon('clock')}<span>${escHtml(firstHourLine)}</span></span>`)
+    if (firstHourLine) {
+      metaBits.push(
+        `<span>${renderUiIcon('clock')}<span>${escHtml(firstHourLine)}</span></span>`,
+      )
+    }
   }
   if (business.phone.trim()) {
-    metaBits.push(`<a href="tel:${escHtml(business.phone.replace(/[^+\d]/g, ''))}">${renderUiIcon('phone')}<span>${escHtml(business.phone)}</span></a>`)
+    metaBits.push(
+      `<a href="tel:${escHtml(business.phone.replace(/[^+\d]/g, ''))}">${renderUiIcon('phone')}<span>${escHtml(business.phone)}</span></a>`,
+    )
   }
 
   const metaBar = metaBits.length > 0 ? `<div class="hero-meta">${metaBits.join('')}</div>` : ''
@@ -331,10 +350,23 @@ function renderSectionBlock(
   }
 }
 
-export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
+const INTERACTIVE_JS = `(function(){
+  var t=document.getElementById('mt-menu-toggle'),d=document.getElementById('mt-mobile-drawer');
+  if(t&&d){t.addEventListener('click',function(){var open=d.classList.toggle('open');t.setAttribute('aria-expanded',String(open));});
+  d.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){d.classList.remove('open');t.setAttribute('aria-expanded','false');});});}
+  var lb=document.getElementById('mt-lightbox'),lbi=document.getElementById('mt-lb-img'),lbc=document.getElementById('mt-lb-close');
+  if(lb&&lbi){document.querySelectorAll('[data-lightbox-src]').forEach(function(b){b.addEventListener('click',function(){lbi.src=b.getAttribute('data-lightbox-src')||'';lbi.alt=b.getAttribute('data-lightbox-alt')||'';lb.classList.add('open');});});
+  var closeLb=function(){lb.classList.remove('open');lbi.src='';};
+  if(lbc)lbc.addEventListener('click',closeLb);
+  lb.addEventListener('click',function(e){if(e.target===lb)closeLb();});}
+  var langBtn=document.getElementById('mt-lang-toggle');
+  if(langBtn){var cur='es';langBtn.addEventListener('click',function(){cur=cur==='es'?'en':'es';document.documentElement.lang=cur;document.querySelectorAll('[data-es][data-en]').forEach(function(el){el.textContent=el.getAttribute('data-'+cur)||el.textContent;});});}
+})();`
+
+function renderDocumentParts(site: SiteConfig, externalAssetsMode: boolean) {
   const font = getFontPair(site.theme.fontPairId)
-  const rawCss = buildSharedCss(site, site.templateId)
-  const css = minifyCss(rawCss)
+  const rawCss = buildSharedCss(site)
+  const cssMinified = minifyCss(rawCss)
   const usesMenutechWidget = needsMenutechWidgetScript(site)
   const favicon = buildFaviconDataUri(site)
   const htmlLang = site.siteLanguage === 'en' ? 'en' : 'es'
@@ -350,7 +382,6 @@ export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
     .join('\n')
 
   const hasSection = (k: SectionKey) => enabledSections.some((s) => s.id === k)
-
   const navItems: Array<{ href: string; es: string; en: string }> = [
     { href: '#hero', es: 'Inicio', en: 'Home' },
   ]
@@ -386,21 +417,6 @@ export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
   const canonical = site.seo.canonicalUrl.trim() || 'https://example.com/'
   const ogImg = site.seo.ogImageUrl.trim() || site.hero.backgroundImage?.url || ''
 
-  const interactiveScript = `<script>
-(function(){
-  var t=document.getElementById('mt-menu-toggle'),d=document.getElementById('mt-mobile-drawer');
-  if(t&&d){t.addEventListener('click',function(){var open=d.classList.toggle('open');t.setAttribute('aria-expanded',String(open));});
-  d.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){d.classList.remove('open');t.setAttribute('aria-expanded','false');});});}
-  var lb=document.getElementById('mt-lightbox'),lbi=document.getElementById('mt-lb-img'),lbc=document.getElementById('mt-lb-close');
-  if(lb&&lbi){document.querySelectorAll('[data-lightbox-src]').forEach(function(b){b.addEventListener('click',function(){lbi.src=b.getAttribute('data-lightbox-src')||'';lbi.alt=b.getAttribute('data-lightbox-alt')||'';lb.classList.add('open');});});
-  var closeLb=function(){lb.classList.remove('open');lbi.src='';};
-  if(lbc)lbc.addEventListener('click',closeLb);
-  lb.addEventListener('click',function(e){if(e.target===lb)closeLb();});}
-  var langBtn=document.getElementById('mt-lang-toggle');
-  if(langBtn){var cur='es';langBtn.addEventListener('click',function(){cur=cur==='es'?'en':'es';document.documentElement.lang=cur;document.querySelectorAll('[data-es][data-en]').forEach(function(el){el.textContent=el.getAttribute('data-'+cur)||el.textContent;});});}
-})();
-</script>`
-
   const widgetHead = usesMenutechWidget
     ? `<link rel="stylesheet" href="https://www.fbgcdn.com/embedder/css/order-online.css" />`
     : ''
@@ -408,29 +424,36 @@ export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
     ? `<script src="https://www.fbgcdn.com/embedder/js/ewm2.js" defer async></script>`
     : ''
 
+  const styleBlock = externalAssetsMode
+    ? `<link rel="stylesheet" href="css/styles.css" />`
+    : `<style>${cssMinified}</style>`
+  const scriptBlock = externalAssetsMode
+    ? `<script src="js/main.js" defer></script>`
+    : `<script>${INTERACTIVE_JS}</script>`
+
   const html = `<!doctype html>
 <html lang="${htmlLang}">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${escHtml(site.seo.metaTitle || site.business.name)}</title>
-<meta name="description" content="${escHtml(site.seo.metaDescription || site.hero.subheadline)}" />
-${site.seo.keywords ? `<meta name="keywords" content="${escHtml(site.seo.keywords)}" />` : ''}
-<meta name="robots" content="index, follow" />
-${site.seo.canonicalUrl ? `<link rel="canonical" href="${escHtml(safeUrl(site.seo.canonicalUrl))}" />` : ''}
-<link rel="icon" href="${escHtml(favicon)}" />
-<meta property="og:type" content="website" />
-<meta property="og:title" content="${escHtml(site.seo.metaTitle || site.business.name)}" />
-<meta property="og:description" content="${escHtml(site.seo.metaDescription || site.hero.subheadline)}" />
-${ogImg && !ogImg.startsWith('data:') ? `<meta property="og:image" content="${escHtml(safeUrl(ogImg))}" />` : ''}
-<meta name="twitter:card" content="summary_large_image" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=${font.googleFontsQuery}&display=swap" rel="stylesheet" />
-${widgetHead}
-<style>${css}</style>
-${buildJsonLd(site)}
-${site.seo.customHeadCode || ''}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escHtml(site.seo.metaTitle || site.business.name)}</title>
+  <meta name="description" content="${escHtml(site.seo.metaDescription || site.hero.subheadline)}" />
+  ${site.seo.keywords ? `<meta name="keywords" content="${escHtml(site.seo.keywords)}" />` : ''}
+  <meta name="robots" content="index, follow" />
+  ${site.seo.canonicalUrl ? `<link rel="canonical" href="${escHtml(safeUrl(site.seo.canonicalUrl))}" />` : ''}
+  <link rel="icon" href="${escHtml(favicon)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${escHtml(site.seo.metaTitle || site.business.name)}" />
+  <meta property="og:description" content="${escHtml(site.seo.metaDescription || site.hero.subheadline)}" />
+  ${ogImg && !ogImg.startsWith('data:') ? `<meta property="og:image" content="${escHtml(safeUrl(ogImg))}" />` : ''}
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=${font.googleFontsQuery}&display=swap" rel="stylesheet" />
+  ${widgetHead}
+  ${styleBlock}
+  ${buildJsonLd(site)}
+  ${site.seo.customHeadCode || ''}
 </head>
 <body>
 <header class="site-header">
@@ -483,7 +506,7 @@ ${bodySectionsHtml}
     </div>
     <div class="footer-bottom">
       <span>© ${year} ${escHtml(site.business.name)}.</span>
-      <span>Powered by Menutech Studio</span>
+      <span>Powered by Menutech Maker Web</span>
     </div>
   </div>
 </footer>
@@ -493,7 +516,7 @@ ${stickyMobileBar}
   <button type="button" class="lightbox-close" id="mt-lb-close" aria-label="Cerrar" style="display:inline-flex;align-items:center;justify-content:center">${renderUiIcon('close')}</button>
   <img id="mt-lb-img" src="" alt="" />
 </div>
-${interactiveScript}
+${scriptBlock}
 ${widgetScript}
 </body>
 </html>`
@@ -530,11 +553,65 @@ Sitemap: ${canonical.replace(/\/$/, '')}/sitemap.xml
 
   return {
     html,
-    minifiedBytes: new Blob([html]).size,
+    rawCss: rawCss.trim(),
+    cssMinified,
     usesMenutechWidget,
     sitemapXml,
     robotsTxt,
     manifestJson,
+  }
+}
+
+export function buildGeneratedSite(site: SiteConfig): GeneratedSiteOutput {
+  const parts = renderDocumentParts(site, false)
+  return {
+    html: parts.html,
+    minifiedBytes: new Blob([parts.html]).size,
+    usesMenutechWidget: parts.usesMenutechWidget,
+    sitemapXml: parts.sitemapXml,
+    robotsTxt: parts.robotsTxt,
+    manifestJson: parts.manifestJson,
+  }
+}
+
+/** Genera el paquete completo con archivos separados (HTML + CSS + JS + assets/*.webp + CNAME) */
+export function buildProjectBundle(
+  site: SiteConfig,
+  customDomain: string,
+): ProjectBundleFiles {
+  const parts = renderDocumentParts(site, true)
+  const assets: Array<{ path: string; base64: string }> = []
+  let imgIndex = 1
+  const seen = new Map<string, string>()
+
+  const dataUriRegex = /data:image\/(webp|png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)/g
+  const indexHtml = parts.html.replace(
+    dataUriRegex,
+    (fullMatch, ext: string, b64: string) => {
+      const existing = seen.get(fullMatch)
+      if (existing) return existing
+      const cleanExt = ext === 'jpeg' ? 'jpg' : ext
+      const relPath = `assets/img-${imgIndex++}.${cleanExt}`
+      assets.push({ path: relPath, base64: b64 })
+      seen.set(fullMatch, relPath)
+      return relPath
+    },
+  )
+
+  const cleanDomain = customDomain
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+
+  return {
+    indexHtml,
+    stylesCss: parts.rawCss,
+    mainJs: INTERACTIVE_JS,
+    cname: cleanDomain && !cleanDomain.endsWith('.github.io') ? cleanDomain : '',
+    sitemapXml: parts.sitemapXml,
+    robotsTxt: parts.robotsTxt,
+    manifestJson: parts.manifestJson,
+    assets,
   }
 }
 
@@ -545,43 +622,40 @@ export async function downloadStandaloneHtml(site: SiteConfig, slug: string): Pr
   saveAs(blob, `${slug || 'index'}.html`)
 }
 
-export async function downloadOptimizedZip(site: SiteConfig, slug: string): Promise<number> {
+export async function downloadOptimizedZip(
+  site: SiteConfig,
+  slug: string,
+  customDomain = '',
+): Promise<number> {
   const [{ default: JSZip }, { saveAs }] = await Promise.all([
     import('jszip'),
     import('file-saver'),
   ])
-  const output = buildGeneratedSite(site)
+
+  const bundle = buildProjectBundle(site, customDomain)
   const zip = new JSZip()
-  const assetsFolder = zip.folder('assets')
 
-  let htmlForZip = output.html
-  let imgIndex = 1
+  zip.file('index.html', bundle.indexHtml)
+  zip.file('css/styles.css', bundle.stylesCss)
+  zip.file('js/main.js', bundle.mainJs)
+  zip.file('.nojekyll', '')
+  zip.file('sitemap.xml', bundle.sitemapXml)
+  zip.file('robots.txt', bundle.robotsTxt)
+  zip.file('manifest.webmanifest', bundle.manifestJson)
 
-  // Extrae data:image/webp|png|jpeg base64 a archivos reales en assets/ para optimizar caché del navegador
-  const dataUriRegex = /data:image\/(webp|png|jpeg|jpg);base64,([A-Za-z0-9+/=]+)/g
-  const seen = new Map<string, string>()
+  if (bundle.cname) {
+    zip.file('CNAME', bundle.cname)
+  }
 
-  htmlForZip = htmlForZip.replace(dataUriRegex, (fullMatch, ext: string, b64: string) => {
-    const existing = seen.get(fullMatch)
-    if (existing) return existing
-    const cleanExt = ext === 'jpeg' ? 'jpg' : ext
-    const filename = `img-${imgIndex++}.${cleanExt}`
-    const relPath = `assets/${filename}`
-    assetsFolder?.file(filename, b64, { base64: true })
-    seen.set(fullMatch, relPath)
-    return relPath
-  })
-
-  zip.file('index.html', htmlForZip)
-  zip.file('sitemap.xml', output.sitemapXml)
-  zip.file('robots.txt', output.robotsTxt)
-  zip.file('manifest.webmanifest', output.manifestJson)
+  for (const asset of bundle.assets) {
+    zip.file(asset.path, asset.base64, { base64: true })
+  }
 
   const content = await zip.generateAsync({
     type: 'blob',
     compression: 'DEFLATE',
     compressionOptions: { level: 9 },
   })
-  saveAs(content, `${slug || 'sitio-web'}-optimizado.zip`)
-  return seen.size
+  saveAs(content, `${slug || 'sitio-web'}-github-pages.zip`)
+  return bundle.assets.length
 }

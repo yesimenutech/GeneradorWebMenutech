@@ -1,7 +1,13 @@
 import type {
+  ButtonStyle,
+  CardStyle,
+  HeadingScale,
+  HeroLayout,
+  NavbarStyle,
   SectionConfigItem,
   SectionKey,
   SiteConfig,
+  SpacingScale,
   TemplateId,
 } from '../types/site'
 
@@ -113,7 +119,87 @@ export const TEMPLATE_DEFINITIONS: TemplateMeta[] = [
     previewAccent: '#059669',
     previewBg: '#fafaf9',
   },
+  {
+    id: 'fine-split',
+    name: 'Galería Asimétrica',
+    tagline: 'Portada dividida de revista gastronómica',
+    description:
+      'Diseño contemporáneo con portada split, tarjetas limpias sin saturación y enfoque visual en platillos.',
+    bestFor: 'Cocina de autor, mariscos, brunch y conceptos modernos',
+    badge: 'Editorial',
+    previewAccent: '#0284c7',
+    previewBg: '#f8fafc',
+  },
 ]
+
+export function getTemplateLayoutDefaults(templateId: TemplateId): {
+  siteColorMode: 'light' | 'dark'
+  heroLayout: HeroLayout
+  navbarStyle: NavbarStyle
+  spacingScale: SpacingScale
+  cardStyle: CardStyle
+  buttonStyle: ButtonStyle
+  headingScale: HeadingScale
+  borderRadius: 'sharp' | 'rounded' | 'pill'
+} {
+  switch (templateId) {
+    case 'dark-luxe':
+      return {
+        siteColorMode: 'dark',
+        heroLayout: 'split',
+        navbarStyle: 'glass',
+        spacingScale: 'airy',
+        cardStyle: 'bordered',
+        buttonStyle: 'solid',
+        headingScale: 'large',
+        borderRadius: 'rounded',
+      }
+    case 'vibrant-street':
+      return {
+        siteColorMode: 'light',
+        heroLayout: 'split',
+        navbarStyle: 'solid',
+        spacingScale: 'compact',
+        cardStyle: 'shadow',
+        buttonStyle: 'gradient',
+        headingScale: 'impact',
+        borderRadius: 'rounded',
+      }
+    case 'minimal-nordic':
+      return {
+        siteColorMode: 'light',
+        heroLayout: 'compact',
+        navbarStyle: 'glass',
+        spacingScale: 'airy',
+        cardStyle: 'bordered',
+        buttonStyle: 'outline',
+        headingScale: 'normal',
+        borderRadius: 'pill',
+      }
+    case 'fine-split':
+      return {
+        siteColorMode: 'light',
+        heroLayout: 'split',
+        navbarStyle: 'transparent',
+        spacingScale: 'airy',
+        cardStyle: 'elevated',
+        buttonStyle: 'solid',
+        headingScale: 'large',
+        borderRadius: 'sharp',
+      }
+    default:
+      return {
+        siteColorMode: 'light',
+        heroLayout: 'centered',
+        navbarStyle: 'glass',
+        spacingScale: 'normal',
+        cardStyle: 'shadow',
+        buttonStyle: 'solid',
+        headingScale: 'large',
+        borderRadius: 'rounded',
+      }
+  }
+}
 
 export const COLOR_PALETTES: ColorPalette[] = [
   {
@@ -640,19 +726,31 @@ export function createDefaultSiteConfig(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '')
 
+  const layoutDefaults = getTemplateLayoutDefaults(templateId)
+
   return {
     templateId,
     siteLanguage: 'es',
     theme: {
       paletteId: palette.id,
+      siteColorMode: layoutDefaults.siteColorMode,
       primaryColor: palette.primaryColor,
       secondaryColor: palette.secondaryColor,
-      backgroundColor: palette.backgroundColor,
-      surfaceColor: palette.surfaceColor,
-      textColor: palette.textColor,
+      backgroundColor:
+        layoutDefaults.siteColorMode === 'dark' ? '#0b0e14' : palette.backgroundColor,
+      surfaceColor:
+        layoutDefaults.siteColorMode === 'dark' ? '#141923' : palette.surfaceColor,
+      textColor:
+        layoutDefaults.siteColorMode === 'dark' ? '#f1f5f9' : palette.textColor,
       heroOverlayOpacity: 0.58,
       fontPairId: preset.fontPairId,
-      borderRadius: templateId === 'minimal-nordic' ? 'pill' : 'rounded',
+      borderRadius: layoutDefaults.borderRadius,
+      heroLayout: layoutDefaults.heroLayout,
+      navbarStyle: layoutDefaults.navbarStyle,
+      spacingScale: layoutDefaults.spacingScale,
+      cardStyle: layoutDefaults.cardStyle,
+      buttonStyle: layoutDefaults.buttonStyle,
+      headingScale: layoutDefaults.headingScale,
     },
     business: {
       name,

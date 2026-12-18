@@ -3,6 +3,7 @@ export type TemplateId =
   | 'dark-luxe'
   | 'vibrant-street'
   | 'minimal-nordic'
+  | 'fine-split'
 
 export type SiteLanguage = 'es' | 'en' | 'bilingual'
 
@@ -82,8 +83,16 @@ export interface ExtraOrderLink {
   url: string
 }
 
+export type HeroLayout = 'centered' | 'split' | 'compact'
+export type NavbarStyle = 'glass' | 'solid' | 'transparent'
+export type SpacingScale = 'compact' | 'normal' | 'airy'
+export type CardStyle = 'bordered' | 'shadow' | 'elevated'
+export type ButtonStyle = 'solid' | 'outline' | 'gradient'
+export type HeadingScale = 'normal' | 'large' | 'impact'
+
 export interface SiteTheme {
   paletteId: string
+  siteColorMode: 'light' | 'dark'
   primaryColor: string
   secondaryColor: string
   backgroundColor: string
@@ -92,6 +101,12 @@ export interface SiteTheme {
   heroOverlayOpacity: number
   fontPairId: string
   borderRadius: 'sharp' | 'rounded' | 'pill'
+  heroLayout: HeroLayout
+  navbarStyle: NavbarStyle
+  spacingScale: SpacingScale
+  cardStyle: CardStyle
+  buttonStyle: ButtonStyle
+  headingScale: HeadingScale
 }
 
 export interface BusinessInfo {
@@ -216,6 +231,9 @@ export interface ClientAccount {
   id: string
   slug: string
   domain: string
+  githubRepo: string
+  publishedUrl: string
+  lastPublishedAt: string
   status: AccountStatus
   ownerUserId: string
   assignedEmail: string
@@ -242,8 +260,11 @@ export interface StudioUser {
 export interface AppSettings {
   id: 'global'
   activeOperatorId: string
+  uiTheme: 'light' | 'dark'
   cloudinaryCloudName: string
   cloudinaryUploadPreset: string
+  githubToken: string
+  githubOwner: string
   defaultTemplateId: TemplateId
 }
 
@@ -252,7 +273,7 @@ export interface AuditIssue {
   severity: 'error' | 'warning' | 'pass'
   category: 'SEO' | 'Rendimiento' | 'Accesibilidad' | 'Conversión'
   message: string
-  targetTab: 'design' | 'sections' | 'business' | 'content' | 'seo'
+  targetTab: 'design' | 'business' | 'sections' | 'publish'
 }
 
 export interface AuditResult {

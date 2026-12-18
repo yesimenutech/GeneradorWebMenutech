@@ -13,7 +13,6 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
   const issues: AuditIssue[] = []
   let score = 100
 
-  // 1. SEO Title
   const titleLen = site.seo.metaTitle.trim().length
   if (titleLen === 0) {
     score -= 12
@@ -22,7 +21,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'error',
       category: 'SEO',
       message: 'Falta el Título SEO (<title>) para posicionamiento en Google.',
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   } else if (titleLen < 25 || titleLen > 68) {
     score -= 4
@@ -31,7 +30,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'warning',
       category: 'SEO',
       message: `El Título SEO tiene ${titleLen} caracteres (ideal: 30–60).`,
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   } else {
     issues.push({
@@ -39,11 +38,10 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'pass',
       category: 'SEO',
       message: 'Título SEO con longitud óptima.',
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   }
 
-  // 2. Meta Description
   const descLen = site.seo.metaDescription.trim().length
   if (descLen === 0) {
     score -= 12
@@ -52,7 +50,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'error',
       category: 'SEO',
       message: 'Falta la Meta Descripción para mostrar en resultados de búsqueda.',
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   } else if (descLen < 70 || descLen > 170) {
     score -= 4
@@ -61,7 +59,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'warning',
       category: 'SEO',
       message: `Meta Descripción de ${descLen} caracteres (ideal: 100–160).`,
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   } else {
     issues.push({
@@ -69,11 +67,10 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'pass',
       category: 'SEO',
       message: 'Meta Descripción optimizada.',
-      targetTab: 'seo',
+      targetTab: 'publish',
     })
   }
 
-  // 3. Single source of truth business data (JSON-LD)
   if (!site.business.phone.trim() || !site.business.address.trim()) {
     score -= 10
     issues.push({
@@ -93,7 +90,6 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
     })
   }
 
-  // 4. Order Online configuration check
   if (site.ordering.mode === 'menutech_widget' && !site.ordering.cuid.trim()) {
     score -= 15
     issues.push({
@@ -125,7 +121,6 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
     })
   }
 
-  // 5. Image Alt text & Payload size
   const allMedia = [
     site.business.logo,
     site.hero.backgroundImage,
@@ -148,7 +143,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'warning',
       category: 'Accesibilidad',
       message: `${missingAltCount} imagen(es) sin texto alternativo (alt) descriptivo.`,
-      targetTab: 'content',
+      targetTab: 'sections',
     })
   } else {
     issues.push({
@@ -156,11 +151,10 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'pass',
       category: 'Accesibilidad',
       message: 'Todas las imágenes tienen texto alternativo descriptivo.',
-      targetTab: 'content',
+      targetTab: 'sections',
     })
   }
 
-  // 6. Heavy inline base64 images check
   const heavyImages = allMedia.filter((m) => (m.sizeKb ?? 0) > 280).length
   if (heavyImages > 0) {
     score -= Math.min(12, heavyImages * 4)
@@ -169,7 +163,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'warning',
       category: 'Rendimiento',
       message: `${heavyImages} imagen(es) pesan >280 KB; recomendamos recomprimir o usar Cloudinary.`,
-      targetTab: 'content',
+      targetTab: 'sections',
     })
   } else {
     issues.push({
@@ -177,7 +171,7 @@ export function runSiteAudit(site: SiteConfig): AuditResult {
       severity: 'pass',
       category: 'Rendimiento',
       message: 'Peso de imágenes optimizado para carga rápida (LCP).',
-      targetTab: 'content',
+      targetTab: 'sections',
     })
   }
 
