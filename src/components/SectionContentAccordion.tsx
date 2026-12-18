@@ -18,8 +18,10 @@ import { CSS } from '@dnd-kit/utilities'
 import {
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   Eye,
   EyeOff,
+  FolderOpen,
   GripVertical,
   ImagePlus,
   Plus,
@@ -31,6 +33,7 @@ import { SECTION_LABELS } from '../data/presets'
 import { createId } from '../db/storage'
 import type {
   AppSettings,
+  DriveLinks,
   SectionConfigItem,
   SectionKey,
   SiteConfig,
@@ -41,6 +44,7 @@ import { MediaField } from './MediaField'
 interface AccordionRowProps {
   item: SectionConfigItem
   site: SiteConfig
+  driveLinks: DriveLinks
   settings: AppSettings
   expanded: boolean
   onToggleExpand: () => void
@@ -51,6 +55,7 @@ interface AccordionRowProps {
 function SortableSectionAccordionRow({
   item,
   site,
+  driveLinks,
   settings,
   expanded,
   onToggleExpand,
@@ -60,6 +65,7 @@ function SortableSectionAccordionRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: item.id })
   const galleryBatchRef = useRef<HTMLInputElement>(null)
+  const facadeBatchRef = useRef<HTMLInputElement>(null)
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -68,25 +74,36 @@ function SortableSectionAccordionRow({
 
   const meta = SECTION_LABELS[item.id]
 
-  async function handleBatchGalleryUpload(files: FileList) {
+  async function handleBatchGalleryUpload(files: FileList, target: 'platillo' | 'fachada') {
     const list = Array.from(files)
     if (list.length === 0) return
     const toastId = toast.loading(`Optimizando ${list.length} imagen(es) a WebP...`)
     try {
       const results = await Promise.all(
         list.map((f) =>
-          optimizeAndPrepareImage(f, `${site.business.name} - platillo`, {
-            maxWidthOrHeight: 1200,
-            cloudinaryCloudName: settings.cloudinaryCloudName,
-            cloudinaryUploadPreset: settings.cloudinaryUploadPreset,
-          }),
+          optimizeAndPrepareImage(
+            f,
+            `${site.business.name} - ${target === 'fachada' ? 'fachada y ambiente' : 'platillo'}`,
+            {
+              maxWidthOrHeight: 1200,
+              cloudinaryCloudName: settings.cloudinaryCloudName,
+              cloudinaryUploadPreset: settings.cloudinaryUploadPreset,
+            },
+          ),
         ),
       )
       onUpdateSite((prev) => ({
         ...prev,
         gallery: {
           ...prev.gallery,
-          images: [...prev.gallery.images, ...results.map((r) => r.asset)],
+          facadeImages:
+            target === 'fachada'
+              ? [...(prev.gallery.facadeImages || []), ...results.map((r) => ({ ...r.asset, category: 'fachada' as const }))]
+              : prev.gallery.facadeImages || [],
+          images:
+            target === 'platillo'
+              ? [...prev.gallery.images, ...results.map((r) => ({ ...r.asset, category: 'platillo' as const }))]
+              : prev.gallery.images,
         },
       }))
       toast.success(`${results.length} imagen(es) optimizada(s)`, { id: toastId })
@@ -210,6 +227,19 @@ function SortableSectionAccordionRow({
                   about: { ...prev.about, paragraphs: e.target.value },
                 }))
               }
+              placeholder="Historia / Misión"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+            />
+            <textarea
+              rows={2}
+              value={site.about.vision || ''}
+              onChange={(e) =>
+                onUpdateSite((prev) => ({
+                  ...prev,
+                  about: { ...prev.about, vision: e.target.value },
+                }))
+              }
+              placeholder="Visión (opcional, aparece destacada)"
               className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
             />
             {site.about.images.map((img, idx) => (
@@ -326,18 +356,34 @@ function SortableSectionAccordionRow({
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <input
-                  type="text"
-                  value={dish.description}
-                  onChange={(e) =>
-                    onUpdateSite((prev) => {
-                      const items = [...prev.menuHighlights.items]
-                      items[idx] = { ...items[idx], description: e.target.value }
-                      return { ...prev, menuHighlights: { ...prev.menuHighlights, items } }
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300"
-                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={dish.category || ''}
+                    onChange={(e) =>
+                      onUpdateSite((prev) => {
+                        const items = [...prev.menuHighlights.items]
+                        items[idx] = { ...items[idx], category: e.target.value }
+                        return { ...prev, menuHighlights: { ...prev.menuHighlights, items } }
+                      })
+                    }
+                    placeholder="Categoría"
+                    className="w-28 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-300"
+                  />
+                  <input
+                    type="text"
+                    value={dish.description}
+                    onChange={(e) =>
+                      onUpdateSite((prev) => {
+                        const items = [...prev.menuHighlights.items]
+                        items[idx] = { ...items[idx], description: e.target.value }
+                        return { ...prev, menuHighlights: { ...prev.menuHighlights, items } }
+                      })
+                    }
+                    placeholder="Descripción"
+                    className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-300"
+                  />
+                </div>
               </div>
             ))}
           </div>
@@ -448,24 +494,105 @@ function SortableSectionAccordionRow({
       case 'gallery':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            {(driveLinks.facadeFolderUrl || driveLinks.dishesFolderUrl) && (
+              <div className="flex flex-wrap gap-1.5 rounded-lg border border-sky-200 dark:border-sky-900/50 bg-sky-50/70 dark:bg-sky-950/30 p-2.5">
+                <span className="w-full flex items-center gap-1 text-[11px] font-bold text-sky-900 dark:text-sky-200">
+                  <FolderOpen className="h-3.5 w-3.5" /> Carpetas de Fotos del Cliente (Google Drive):
+                </span>
+                {driveLinks.facadeFolderUrl && (
+                  <a
+                    href={driveLinks.facadeFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
+                  >
+                    Abrir Fachada <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                {driveLinks.dishesFolderUrl && (
+                  <a
+                    href={driveLinks.dishesFolderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-semibold text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800"
+                  >
+                    Abrir Platillos <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={site.gallery.title}
+              onChange={(e) =>
+                onUpdateSite((prev) => ({
+                  ...prev,
+                  gallery: { ...prev.gallery, title: e.target.value },
+                }))
+              }
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                Fotos de Fachada y Ambiente ({(site.gallery.facadeImages || []).length})
+              </span>
+              <button
+                type="button"
+                onClick={() => facadeBatchRef.current?.click()}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                <ImagePlus className="h-3.5 w-3.5" /> Subir Fachada
+              </button>
               <input
-                type="text"
-                value={site.gallery.title}
-                onChange={(e) =>
+                ref={facadeBatchRef}
+                type="file"
+                multiple
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) void handleBatchGalleryUpload(e.target.files, 'fachada')
+                  e.target.value = ''
+                }}
+              />
+            </div>
+            {(site.gallery.facadeImages || []).map((img, idx) => (
+              <MediaField
+                key={img.id}
+                label={`Foto Fachada #${idx + 1}`}
+                asset={img}
+                settings={settings}
+                allowRemove
+                onRemove={() =>
                   onUpdateSite((prev) => ({
                     ...prev,
-                    gallery: { ...prev.gallery, title: e.target.value },
+                    gallery: {
+                      ...prev.gallery,
+                      facadeImages: (prev.gallery.facadeImages || []).filter((x) => x.id !== img.id),
+                    },
                   }))
                 }
-                className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+                onChange={(nextImg) =>
+                  onUpdateSite((prev) => {
+                    const imgs = [...(prev.gallery.facadeImages || [])]
+                    imgs[idx] = nextImg
+                    return { ...prev, gallery: { ...prev.gallery, facadeImages: imgs } }
+                  })
+                }
               />
+            ))}
+
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                Fotos de Platillos ({site.gallery.images.length})
+              </span>
               <button
                 type="button"
                 onClick={() => galleryBatchRef.current?.click()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 dark:bg-orange-600 px-2.5 py-1.5 text-[11px] font-bold text-white"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-orange-600 px-2.5 py-1 text-[11px] font-bold text-white"
               >
-                <ImagePlus className="h-3.5 w-3.5" /> Subir Varias
+                <ImagePlus className="h-3.5 w-3.5" /> Subir Platillos
               </button>
               <input
                 ref={galleryBatchRef}
@@ -474,7 +601,7 @@ function SortableSectionAccordionRow({
                 accept="image/*"
                 className="hidden"
                 onChange={(e) => {
-                  if (e.target.files) void handleBatchGalleryUpload(e.target.files)
+                  if (e.target.files) void handleBatchGalleryUpload(e.target.files, 'platillo')
                   e.target.value = ''
                 }}
               />
@@ -483,7 +610,7 @@ function SortableSectionAccordionRow({
               {site.gallery.images.map((img, idx) => (
                 <MediaField
                   key={img.id}
-                  label={`Foto Galería #${idx + 1}`}
+                  label={`Foto Platillo #${idx + 1}`}
                   asset={img}
                   settings={settings}
                   allowRemove
@@ -702,6 +829,52 @@ function SortableSectionAccordionRow({
           </div>
         )
 
+      case 'reservationForm':
+        return (
+          <div className="space-y-3">
+            <input
+              type="text"
+              value={site.reservationForm.title}
+              onChange={(e) =>
+                onUpdateSite((prev) => ({
+                  ...prev,
+                  reservationForm: { ...prev.reservationForm, title: e.target.value },
+                }))
+              }
+              placeholder="Título del formulario"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-white"
+            />
+            <textarea
+              rows={2}
+              value={site.reservationForm.description}
+              onChange={(e) =>
+                onUpdateSite((prev) => ({
+                  ...prev,
+                  reservationForm: { ...prev.reservationForm, description: e.target.value },
+                }))
+              }
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-1.5 text-xs text-slate-900 dark:text-white"
+            />
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={site.reservationForm.sendToWhatsApp}
+                onChange={(e) =>
+                  onUpdateSite((prev) => ({
+                    ...prev,
+                    reservationForm: {
+                      ...prev.reservationForm,
+                      sendToWhatsApp: e.target.checked,
+                    },
+                  }))
+                }
+                className="accent-orange-600"
+              />
+              Mostrar botón "Enviar por WhatsApp" al enviar reserva
+            </label>
+          </div>
+        )
+
       case 'info':
         return (
           <div className="space-y-3">
@@ -729,7 +902,7 @@ function SortableSectionAccordionRow({
                 }
                 className="accent-orange-600"
               />
-              Incrustar Google Maps (carga diferida)
+              Mostrar mapa interactivo (auto-generado desde tu dirección)
             </label>
             {site.info.showMapEmbed && (
               <input
@@ -820,12 +993,14 @@ function SortableSectionAccordionRow({
 
 interface SectionContentAccordionProps {
   site: SiteConfig
+  driveLinks: DriveLinks
   settings: AppSettings
   onUpdateSite: (updater: (prev: SiteConfig) => SiteConfig) => void
 }
 
 export function SectionContentAccordion({
   site,
+  driveLinks,
   settings,
   onUpdateSite,
 }: SectionContentAccordionProps) {
@@ -877,6 +1052,7 @@ export function SectionContentAccordion({
                 key={sec.id}
                 item={sec}
                 site={site}
+                driveLinks={driveLinks}
                 settings={settings}
                 expanded={expandedKey === sec.id}
                 onToggleExpand={() =>

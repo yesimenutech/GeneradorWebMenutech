@@ -213,8 +213,9 @@ export function App() {
     const site = createDefaultSiteConfig('mexicana', templateId, name)
     const created: ClientAccount = normalizeClient({
       id: createId('cli'),
+      externalClientId: '',
       slug,
-      domain: `${slug}.com`,
+      domain: `${slug}.online`,
       githubRepo: `${settings.githubOwner || 'yesimenutech'}/${slug}`,
       publishedUrl: '',
       lastPublishedAt: '',
@@ -222,6 +223,7 @@ export function App() {
       ownerUserId: activeOperator?.id ?? '',
       assignedEmail: `contacto@${slug}.com`,
       notes: `Creado desde plantilla ${templateId}`,
+      driveLinks: { logoFolderUrl: '', facadeFolderUrl: '', dishesFolderUrl: '' },
       tags: ['Nuevo'],
       createdAt: now,
       updatedAt: now,

@@ -22,6 +22,7 @@ export type SectionKey =
   | 'catering'
   | 'delivery'
   | 'testimonials'
+  | 'reservationForm'
   | 'info'
 
 export type SocialPlatform =
@@ -31,7 +32,17 @@ export type SocialPlatform =
   | 'whatsapp'
   | 'youtube'
   | 'x'
+  | 'google_reviews'
   | 'web'
+
+export type MotifStyle =
+  | 'mexicana-artesanal'
+  | 'elegante-bistro'
+  | 'italiana-trattoria'
+  | 'urbana-moderna'
+  | 'cafe-botanico'
+
+export type ImageFrameStyle = 'clean' | 'arched' | 'editorial-border' | 'organic'
 
 export interface MediaAsset {
   id: string
@@ -40,6 +51,7 @@ export interface MediaAsset {
   width?: number
   height?: number
   sizeKb?: number
+  category?: 'platillo' | 'fachada' | 'general'
 }
 
 export interface SectionConfigItem {
@@ -49,9 +61,12 @@ export interface SectionConfigItem {
 
 export interface MenuHighlightItem {
   id: string
+  category?: string
   name: string
+  nameEn?: string
   price: string
   description: string
+  descriptionEn?: string
   badge?: string
   image?: MediaAsset
 }
@@ -98,6 +113,8 @@ export interface SiteTheme {
   backgroundColor: string
   surfaceColor: string
   textColor: string
+  accentWine: string
+  accentOlive: string
   heroOverlayOpacity: number
   fontPairId: string
   borderRadius: 'sharp' | 'rounded' | 'pill'
@@ -107,11 +124,14 @@ export interface SiteTheme {
   cardStyle: CardStyle
   buttonStyle: ButtonStyle
   headingScale: HeadingScale
+  motifStyle: MotifStyle
+  imageFrameStyle: ImageFrameStyle
 }
 
 export interface BusinessInfo {
   name: string
   tagline: string
+  taglineEn?: string
   cuisine: string
   priceRange: '$' | '$$' | '$$$' | '$$$$'
   phone: string
@@ -145,6 +165,12 @@ export interface ReservationConfig {
   buttonLabelEn: string
 }
 
+export interface DriveLinks {
+  logoFolderUrl: string
+  facadeFolderUrl: string
+  dishesFolderUrl: string
+}
+
 export interface SiteConfig {
   templateId: TemplateId
   siteLanguage: SiteLanguage
@@ -160,20 +186,29 @@ export interface SiteConfig {
   hero: {
     backgroundImage: MediaAsset
     eyebrow: string
+    eyebrowEn?: string
     headline: string
+    headlineEn?: string
     subheadline: string
+    subheadlineEn?: string
     showAddress: boolean
     showHoursBadge: boolean
   }
   about: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     paragraphs: string
+    paragraphsEn?: string
+    vision?: string
     images: MediaAsset[]
   }
   menuHighlights: {
     title: string
+    titleEn?: string
     subtitle: string
+    subtitleEn?: string
     items: MenuHighlightItem[]
   }
   promo: {
@@ -186,6 +221,7 @@ export interface SiteConfig {
   gallery: {
     title: string
     subtitle: string
+    facadeImages: MediaAsset[]
     images: MediaAsset[]
   }
   catering: {
@@ -206,12 +242,22 @@ export interface SiteConfig {
   testimonials: {
     title: string
     subtitle: string
+    googleReviewsUrl?: string
     items: TestimonialItem[]
+  }
+  reservationForm: {
+    title: string
+    subtitle: string
+    description: string
+    sendToWhatsApp: boolean
+    successMessageEs: string
+    successMessageEn: string
   }
   info: {
     title: string
     subtitle: string
     showMapEmbed: boolean
+    autoMapFromAddress: boolean
     mapEmbedUrl: string
     extraNote: string
   }
@@ -229,6 +275,7 @@ export interface SiteConfig {
 
 export interface ClientAccount {
   id: string
+  externalClientId: string
   slug: string
   domain: string
   githubRepo: string
@@ -238,6 +285,7 @@ export interface ClientAccount {
   ownerUserId: string
   assignedEmail: string
   notes: string
+  driveLinks: DriveLinks
   tags: string[]
   createdAt: string
   updatedAt: string

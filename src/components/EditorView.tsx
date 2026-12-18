@@ -27,6 +27,8 @@ import { toast } from 'sonner'
 import {
   COLOR_PALETTES,
   FONT_PAIRS,
+  IMAGE_FRAME_OPTIONS,
+  MOTIF_OPTIONS,
   TEMPLATE_DEFINITIONS,
   getTemplateLayoutDefaults,
 } from '../data/presets'
@@ -43,7 +45,9 @@ import type {
   ClientAccount,
   HeadingScale,
   HeroLayout,
+  ImageFrameStyle,
   IntegrationMode,
+  MotifStyle,
   NavbarStyle,
   SiteConfig,
   SocialPlatform,
@@ -638,10 +642,68 @@ export function EditorView({
                   ))}
                 </section>
 
+                {/* Motivo Cultural & Marcos de Fotos */}
+                <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Decoración Cultural y Separadores SVG
+                    </label>
+                    <select
+                      value={s.theme.motifStyle}
+                      onChange={(e) =>
+                        updateSite((prev) => ({
+                          ...prev,
+                          theme: {
+                            ...prev.theme,
+                            motifStyle: e.target.value as MotifStyle,
+                          },
+                        }))
+                      }
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-medium text-slate-900 dark:text-white"
+                    >
+                      {MOTIF_OPTIONS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label} — {m.desc}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-800 dark:text-slate-200">
+                      Encuadre y Marco de Fotografías
+                    </label>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {IMAGE_FRAME_OPTIONS.map((f) => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() =>
+                            updateSite((prev) => ({
+                              ...prev,
+                              theme: {
+                                ...prev.theme,
+                                imageFrameStyle: f.id as ImageFrameStyle,
+                              },
+                            }))
+                          }
+                          className={`rounded-lg border py-1.5 px-2 text-[11px] font-semibold ${
+                            s.theme.imageFrameStyle === f.id
+                              ? 'border-orange-500 bg-orange-50 dark:bg-orange-950/50 text-orange-800 dark:text-orange-300'
+                              : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+
                 {/* Colores */}
                 <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
                   <h2 className="text-xs font-bold text-slate-900 dark:text-white">
-                    Paleta de Colores
+                    Sistema de Colores de Marca (5 Tonos)
                   </h2>
                   <div className="grid grid-cols-2 gap-2">
                     {COLOR_PALETTES.map((pal) => {
@@ -661,6 +723,8 @@ export function EditorView({
                                 backgroundColor: pal.backgroundColor,
                                 surfaceColor: pal.surfaceColor,
                                 textColor: pal.textColor,
+                                accentWine: pal.accentWine,
+                                accentOlive: pal.accentOlive,
                                 siteColorMode:
                                   pal.id === 'noir-dorado' ? 'dark' : 'light',
                               },
@@ -682,8 +746,8 @@ export function EditorView({
                               style={{ background: pal.secondaryColor }}
                             />
                             <span
-                              className="h-4 w-4 rounded-full border border-slate-300"
-                              style={{ background: pal.backgroundColor }}
+                              className="h-4 w-4 rounded-full border border-white"
+                              style={{ background: pal.accentWine }}
                             />
                           </div>
                           <span className="truncate">{pal.name}</span>
@@ -692,12 +756,13 @@ export function EditorView({
                     })}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                     {[
                       { key: 'primaryColor' as const, label: 'Primario' },
                       { key: 'secondaryColor' as const, label: 'Secundario' },
                       { key: 'backgroundColor' as const, label: 'Fondo' },
-                      { key: 'surfaceColor' as const, label: 'Tarjetas' },
+                      { key: 'accentWine' as const, label: 'Apoyo 1 (Vino)' },
+                      { key: 'accentOlive' as const, label: 'Apoyo 2 (Olivo)' },
                       { key: 'textColor' as const, label: 'Texto' },
                     ].map((c) => (
                       <label
@@ -729,7 +794,7 @@ export function EditorView({
                 <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-3">
                   <div>
                     <label className="mb-1.5 block text-xs font-bold text-slate-800 dark:text-slate-200">
-                      Tipografía Editorial (Google Fonts)
+                      Tipografía Editorial ({FONT_PAIRS.length} Combinaciones Google Fonts)
                     </label>
                     <select
                       value={s.theme.fontPairId}
@@ -743,7 +808,7 @@ export function EditorView({
                     >
                       {FONT_PAIRS.map((fp) => (
                         <option key={fp.id} value={fp.id}>
-                          {fp.name}
+                          {fp.name} ({fp.category})
                         </option>
                       ))}
                     </select>
@@ -1001,6 +1066,16 @@ export function EditorView({
                       }))
                     }
                   />
+                  {draft.driveLinks?.logoFolderUrl && (
+                    <a
+                      href={draft.driveLinks.logoFolderUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-600 hover:underline"
+                    >
+                      Abrir Carpeta Logo en Google Drive <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
                 </section>
 
                 {/* Pedidos Online Flexible */}
@@ -1362,6 +1437,7 @@ export function EditorView({
                           <option value="instagram">Instagram</option>
                           <option value="facebook">Facebook</option>
                           <option value="tiktok">TikTok</option>
+                          <option value="google_reviews">Google Reviews</option>
                           <option value="whatsapp">WhatsApp</option>
                           <option value="youtube">YouTube</option>
                           <option value="x">X</option>
@@ -1402,6 +1478,7 @@ export function EditorView({
             {activeTab === 'sections' && (
               <SectionContentAccordion
                 site={s}
+                driveLinks={draft.driveLinks}
                 settings={settings}
                 onUpdateSite={updateSite}
               />

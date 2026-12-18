@@ -101,6 +101,7 @@ export function AccountsView({
     const matchQ =
       !q ||
       c.site.business.name.toLowerCase().includes(q) ||
+      (c.externalClientId || '').toLowerCase().includes(q) ||
       c.domain.toLowerCase().includes(q) ||
       c.githubRepo.toLowerCase().includes(q) ||
       c.slug.toLowerCase().includes(q) ||
@@ -329,9 +330,16 @@ export function AccountsView({
                         className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 dark:border-slate-700 object-cover"
                       />
                       <div className="min-w-0">
-                        <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                          {client.site.business.name}
-                        </h2>
+                        <div className="flex items-center gap-1.5">
+                          {client.externalClientId && (
+                            <span className="rounded bg-slate-900 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                              #{client.externalClientId}
+                            </span>
+                          )}
+                          <h2 className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                            {client.site.business.name}
+                          </h2>
+                        </div>
                         <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                           {client.domain}
                         </p>

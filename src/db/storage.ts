@@ -1,14 +1,19 @@
 import Dexie, { type Table } from 'dexie'
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
 import {
+  DEFAULT_SECTIONS_ORDER,
   createDefaultSiteConfig,
   getTemplateLayoutDefaults,
+  makeSvgIllustration,
 } from '../data/presets'
 import type {
   AppSettings,
   ClientAccount,
+  SocialLink,
   StudioUser,
+  TemplateId,
 } from '../types/site'
+import { parseClientBrief } from '../utils/clientBriefParser'
 
 class MenutechMakerDB extends Dexie {
   clients!: Table<ClientAccount, string>
@@ -47,22 +52,62 @@ export function slugify(text: string): string {
 
 export function normalizeClient(raw: ClientAccount): ClientAccount {
   const defaults = getTemplateLayoutDefaults(raw.site.templateId)
+  const existingOrder = raw.site.sectionsOrder || DEFAULT_SECTIONS_ORDER
+  const hasReservationForm = existingOrder.some((s) => s.id === 'reservationForm')
+  const sectionsOrder = hasReservationForm
+    ? existingOrder
+    : [
+        ...existingOrder.slice(0, Math.max(0, existingOrder.length - 1)),
+        { id: 'reservationForm' as const, enabled: true },
+        ...existingOrder.slice(-1),
+      ]
+
   return {
     ...raw,
+    externalClientId: raw.externalClientId ?? '',
     githubRepo: raw.githubRepo ?? `yesimenutech/${raw.slug}`,
     publishedUrl: raw.publishedUrl ?? '',
     lastPublishedAt: raw.lastPublishedAt ?? '',
+    driveLinks: raw.driveLinks ?? {
+      logoFolderUrl: '',
+      facadeFolderUrl: '',
+      dishesFolderUrl: '',
+    },
     site: {
       ...raw.site,
+      sectionsOrder,
       theme: {
         ...raw.site.theme,
         siteColorMode: raw.site.theme.siteColorMode ?? defaults.siteColorMode,
+        accentWine: raw.site.theme.accentWine ?? '#7b1e2b',
+        accentOlive: raw.site.theme.accentOlive ?? '#556b2f',
         heroLayout: raw.site.theme.heroLayout ?? defaults.heroLayout,
         navbarStyle: raw.site.theme.navbarStyle ?? defaults.navbarStyle,
         spacingScale: raw.site.theme.spacingScale ?? defaults.spacingScale,
         cardStyle: raw.site.theme.cardStyle ?? defaults.cardStyle,
         buttonStyle: raw.site.theme.buttonStyle ?? defaults.buttonStyle,
         headingScale: raw.site.theme.headingScale ?? defaults.headingScale,
+        motifStyle: raw.site.theme.motifStyle ?? defaults.motifStyle,
+        imageFrameStyle: raw.site.theme.imageFrameStyle ?? defaults.imageFrameStyle,
+      },
+      gallery: {
+        ...raw.site.gallery,
+        facadeImages: raw.site.gallery.facadeImages ?? [],
+      },
+      reservationForm: raw.site.reservationForm ?? {
+        title: 'Reserva tu Mesa o Contáctanos',
+        subtitle: 'Atención Personalizada',
+        description:
+          'Envíanos tu solicitud de mesa o evento y te confirmaremos a la brevedad.',
+        sendToWhatsApp: true,
+        successMessageEs:
+          '¡Solicitud recibida! Puedes confirmar por WhatsApp o te responderemos pronto.',
+        successMessageEn:
+          'Request received! Confirm via WhatsApp or wait for our reply.',
+      },
+      info: {
+        ...raw.site.info,
+        autoMapFromAddress: raw.site.info.autoMapFromAddress ?? true,
       },
     },
   }
@@ -80,6 +125,169 @@ export function normalizeSettings(raw?: Partial<AppSettings>): AppSettings {
     defaultTemplateId: raw?.defaultTemplateId ?? 'classic-editorial',
   }
 }
+
+export function buildAccountFromBrief(
+  rawBrief: string,
+  ownerUserId: string,
+  githubOwner: string,
+  templateOverride?: TemplateId,
+): ClientAccount {
+  const parsed = parseClientBrief(rawBrief)
+  const name = parsed.businessName || 'Nuevo Restaurante'
+  const slug = slugify(name)
+  const site = createDefaultSiteConfig(
+    parsed.cuisineHint,
+    templateOverride ?? 'classic-editorial',
+    name,
+  )
+
+  site.siteLanguage = 'bilingual'
+  site.theme.motifStyle = parsed.motifHint
+  if (parsed.detectedColors.primaryColor) {
+    site.theme.primaryColor = parsed.detectedColors.primaryColor
+  }
+  if (parsed.detectedColors.secondaryColor) {
+    site.theme.secondaryColor = parsed.detectedColors.secondaryColor
+  }
+  if (parsed.detectedColors.backgroundColor) {
+    site.theme.backgroundColor = parsed.detectedColors.backgroundColor
+  }
+  if (parsed.detectedColors.surfaceColor) {
+    site.theme.surfaceColor = parsed.detectedColors.surfaceColor
+  }
+  if (parsed.detectedColors.textColor) {
+    site.theme.textColor = parsed.detectedColors.textColor
+  }
+  if (parsed.detectedColors.accentWine) {
+    site.theme.accentWine = parsed.detectedColors.accentWine
+  }
+  if (parsed.detectedColors.accentOlive) {
+    site.theme.accentOlive = parsed.detectedColors.accentOlive
+  }
+  if (parsed.detectedColors.siteColorMode) {
+    site.theme.siteColorMode = parsed.detectedColors.siteColorMode
+  }
+  site.theme.paletteId = 'custom'
+
+  // Regenerar logo/hero con los colores detectados del cliente
+  site.business.logo.url = makeSvgIllustration(
+    name,
+    site.business.cuisine,
+    site.theme.primaryColor,
+    site.theme.secondaryColor,
+    site.theme.accentWine,
+    'logo',
+  )
+  site.hero.backgroundImage.url = makeSvgIllustration(
+    name,
+    site.business.tagline,
+    site.theme.primaryColor,
+    site.theme.secondaryColor,
+    site.theme.accentWine,
+    'hero',
+  )
+
+  if (parsed.phone) {
+    site.business.phone = parsed.phone
+    const digits = parsed.phone.replace(/\D/g, '')
+    if (digits.length >= 10) {
+      site.business.whatsapp = digits.length === 10 ? `1${digits}` : digits
+    }
+  }
+  if (parsed.email) site.business.email = parsed.email
+  if (parsed.address) {
+    site.business.address = parsed.address
+    site.business.cityStateZip = ''
+    site.business.mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(parsed.address)}`
+  }
+
+  if (parsed.mission || parsed.vision) {
+    const parts = [parsed.mission, parsed.vision ? `Visión: ${parsed.vision}` : ''].filter(Boolean)
+    site.about.paragraphs = parts.join('\n')
+  }
+
+  if (parsed.orderingUrl) {
+    site.ordering.mode = 'direct_url'
+    site.ordering.directUrl = parsed.orderingUrl
+    site.ordering.cuid = parsed.cuid
+    site.ordering.ruid = parsed.ruid
+  } else if (parsed.cuid) {
+    site.ordering.mode = 'menutech_widget'
+    site.ordering.cuid = parsed.cuid
+    site.ordering.ruid = parsed.ruid
+  }
+
+  if (!parsed.hasPromo) {
+    site.sectionsOrder = site.sectionsOrder.map((s) =>
+      s.id === 'promo' ? { ...s, enabled: false } : s,
+    )
+  }
+
+  const socials: SocialLink[] = []
+  if (parsed.facebook) socials.push({ id: createId('soc'), platform: 'facebook', url: parsed.facebook })
+  if (parsed.instagram) socials.push({ id: createId('soc'), platform: 'instagram', url: parsed.instagram })
+  if (parsed.tiktok) socials.push({ id: createId('soc'), platform: 'tiktok', url: parsed.tiktok })
+  if (parsed.googleReviewsUrl) {
+    socials.push({ id: createId('soc'), platform: 'google_reviews', url: parsed.googleReviewsUrl })
+    site.testimonials.googleReviewsUrl = parsed.googleReviewsUrl
+  }
+  if (socials.length > 0) site.socials = socials
+
+  const domain = parsed.domain || `${slug}.online`
+  site.seo.canonicalUrl = `https://${domain}/`
+  site.seo.metaTitle = `${name} | ${site.business.cuisine} — Ordena Online`
+  site.seo.metaDescription = `${name}: ${site.about.paragraphs.slice(0, 120)}`
+
+  const now = new Date().toISOString()
+  return normalizeClient({
+    id: createId('cli'),
+    externalClientId: parsed.externalClientId,
+    slug,
+    domain,
+    githubRepo: `${githubOwner || 'yesimenutech'}/${slug}`,
+    publishedUrl: '',
+    lastPublishedAt: '',
+    status: 'draft',
+    ownerUserId,
+    assignedEmail: parsed.email || `contacto@${slug}.com`,
+    notes: parsed.notes || 'Generado desde ficha del cliente',
+    driveLinks: {
+      logoFolderUrl: parsed.logoFolderUrl,
+      facadeFolderUrl: parsed.facadeFolderUrl,
+      dishesFolderUrl: parsed.dishesFolderUrl,
+    },
+    tags: [
+      site.business.cuisine,
+      parsed.externalClientId ? `ID ${parsed.externalClientId}` : 'Brief',
+      parsed.cuid ? 'Ordering + UID' : 'Enlace Directo',
+    ],
+    createdAt: now,
+    updatedAt: now,
+    site,
+  })
+}
+
+const LA_KONGA_SEED_BRIEF = `47631 La Konga Mexican Bar and Grill
+DOMINIO: lakongamexicanbarandgrill.online
+https://www.lakongamexicanbarandgrill.online/ordering/restaurant/menu?company_uid=d988b16d-7b9a-4e30-9247-cec7d0206518&restaurant_uid=af451b37-f502-45c6-abab-fcc42c5de693&facebook=true
+lakongamex@menutech.xyz
+COLORES: Color principal Negro profundo
+Color secundario Dorado champagne
+Fondo principal Marfil cálido
+Color de apoyo 1: Vino mexicano
+Color de apoyo 2: Verde olivo
+Nota: La idea es que LA KONGA proyecte un restaurante con personalidad, elegancia y ambiente mexicano, sin perder ese estilo premium que transmite su logo.
+DIRECCIÓN: N6433 5th Ave, Plainfield, WI 54966, United States
+TELÉFONO: 715-335-4600
+MISIÓN: Brindar una experiencia auténtica de cocina mexicana, ofreciendo platillos frescos, sabor tradicional y un ambiente cálido y familiar donde cada visita se convierta en un momento para disfrutar y compartir.
+VISIÓN: Ser el restaurante mexicano favorito de nuestra comunidad, reconocido por nuestra calidad, hospitalidad y por crear experiencias que hagan que nuestros clientes siempre quieran volver.
+PROMOCIÓN: NA
+FACEBOOK: https://www.facebook.com/p/La-Konga-Bar-Grill-61581948719423/
+INSTAGRAM: https://www.instagram.com/lakonga_bargrill/
+TIKTOK: NA
+LOGO: https://drive.google.com/drive/u/0/folders/1G9jie-4txegcmn-z30eYujGF31fEc_U-
+FACHADA: https://drive.google.com/drive/u/0/folders/1yNdU5zlZJTUyQoMrJNv5fPYfwfd884Zk
+PLATILLOS: https://drive.google.com/drive/u/0/folders/1UZjnLGif2tu_s_FuKw7ubuxrxed2Mv8R`
 
 export async function ensureSeededData(): Promise<{
   clients: ClientAccount[]
@@ -130,25 +338,17 @@ export async function ensureSeededData(): Promise<{
   if (clients.length === 0) {
     const now = new Date().toISOString()
 
-    // Demo 1: Clásica Editorial con enlace directo (sin CUID/RUID)
-    const site1 = createDefaultSiteConfig('mexicana', 'classic-editorial', 'Antojitos Como en Casa')
-    site1.business.phone = '(760) 555-0142'
-    site1.business.address = '841 Main St'
-    site1.business.cityStateZip = 'El Centro, CA 92243'
-    site1.ordering = {
-      mode: 'direct_url',
-      cuid: '',
-      ruid: '',
-      directUrl: 'https://menutech.io',
-      openInNewTab: true,
-      buttonLabelEs: 'Ver Menú y Ordenar',
-      buttonLabelEn: 'See Menu & Order Now',
-      extraLinks: [
-        { id: 'ext-1', label: 'Ordenar por WhatsApp', url: 'https://wa.me/17605550142' },
-      ],
-    }
+    // Demo 1: La Konga Mexican Bar and Grill (ficha real completa!)
+    const konga = buildAccountFromBrief(
+      LA_KONGA_SEED_BRIEF,
+      users[0].id,
+      settings.githubOwner,
+      'classic-editorial',
+    )
+    konga.id = 'cli_demo_konga'
+    konga.status = 'published'
 
-    // Demo 2: Bistró Nocturno con CUID y RUID de Menutech Widget
+    // Demo 2: Trattoria Bella Notte (Dark Luxe + Widget CUID/RUID)
     const site2 = createDefaultSiteConfig('italiana', 'dark-luxe', 'Trattoria Bella Notte')
     site2.ordering = {
       mode: 'menutech_widget',
@@ -160,67 +360,27 @@ export async function ensureSeededData(): Promise<{
       buttonLabelEn: 'Order Online',
       extraLinks: [],
     }
-    site2.reservations = {
-      mode: 'menutech_widget',
-      ruid: '2b52357d-163f-46b4-90e7-c2c6c1b09cb9',
-      directUrl: '',
-      openInNewTab: true,
-      buttonLabelEs: 'Reservar Mesa',
-      buttonLabelEn: 'Book a Table',
-    }
-
-    // Demo 3: Minimalista Café
-    const site3 = createDefaultSiteConfig('cafe', 'minimal-nordic', 'Café Nómada Roasters')
 
     const demoClients: ClientAccount[] = [
-      {
-        id: 'cli_demo_mex',
-        slug: 'antojitos-como-en-casa',
-        domain: 'antojitoscomoencasa.com',
-        githubRepo: 'yesimenutech/antojitos-como-en-casa',
-        publishedUrl: '',
-        lastPublishedAt: '',
-        status: 'published',
-        ownerUserId: users[0].id,
-        assignedEmail: 'antojitos@menutech.io',
-        notes: 'Ejemplo con botón de enlace directo, WhatsApp y dominio GoDaddy.',
-        tags: ['Mexicana', 'Enlace Directo'],
-        createdAt: now,
-        updatedAt: now,
-        site: site1,
-      },
-      {
+      konga,
+      normalizeClient({
         id: 'cli_demo_ita',
+        externalClientId: '47632',
         slug: 'trattoria-bella-notte',
-        domain: 'bellanotte.menutech.io',
+        domain: 'bellanotte.menutech.xyz',
         githubRepo: 'yesimenutech/trattoria-bella-notte',
         publishedUrl: '',
         lastPublishedAt: '',
         status: 'review',
         ownerUserId: users[0].id,
-        assignedEmail: 'bellanotte@menutech.io',
-        notes: 'Ejemplo usando modo nocturno y CUID/RUID de Menutech.',
-        tags: ['Italiana', 'CUID/RUID'],
+        assignedEmail: 'bellanotte@menutech.xyz',
+        notes: 'Ejemplo Noir & Champagne usando widget CUID/RUID.',
+        driveLinks: { logoFolderUrl: '', facadeFolderUrl: '', dishesFolderUrl: '' },
+        tags: ['Italiana', 'ID 47632', 'CUID/RUID'],
         createdAt: now,
         updatedAt: now,
         site: site2,
-      },
-      {
-        id: 'cli_demo_cafe',
-        slug: 'cafe-nomada-roasters',
-        domain: 'cafenomada.com',
-        githubRepo: 'yesimenutech/cafe-nomada-roasters',
-        publishedUrl: '',
-        lastPublishedAt: '',
-        status: 'draft',
-        ownerUserId: users[0].id,
-        assignedEmail: 'hola@cafenomada.com',
-        notes: 'Ejemplo minimalista para cafeterías y brunch.',
-        tags: ['Cafetería', 'Enlace Directo'],
-        createdAt: now,
-        updatedAt: now,
-        site: site3,
-      },
+      }),
     ]
 
     await db.clients.bulkAdd(demoClients)
@@ -230,13 +390,11 @@ export async function ensureSeededData(): Promise<{
   return { clients, users, settings }
 }
 
-/** Genera un enlace compartible con el sitio comprimido en el hash para abrirlo en cualquier PC */
 export function buildShareUrl(client: ClientAccount): string {
   const payload = JSON.stringify({
     v: 1,
     client: {
       ...client,
-      // Omite imágenes base64 pesadas solo si superan límites extremos, manteniendo URLs e SVG
       site: client.site,
     },
   })
@@ -350,8 +508,9 @@ export async function importClientsFromCsv(
     const slug = slugify(name)
     const account: ClientAccount = normalizeClient({
       id: createId('cli'),
+      externalClientId: '',
       slug,
-      domain: `${slug}.com`,
+      domain: `${slug}.online`,
       githubRepo: `yesimenutech/${slug}`,
       publishedUrl: '',
       lastPublishedAt: '',
@@ -359,6 +518,7 @@ export async function importClientsFromCsv(
       ownerUserId,
       assignedEmail: `contacto@${slug}.com`,
       notes: 'Importado desde CSV',
+      driveLinks: { logoFolderUrl: '', facadeFolderUrl: '', dishesFolderUrl: '' },
       tags: [site.business.cuisine, cuid ? 'CUID/RUID' : 'Enlace Directo'],
       createdAt: now,
       updatedAt: now,
